@@ -78,7 +78,9 @@ export function wrapImported(tpl) {
   for (const [k, c] of [['idle', idle], ['walk', walk], ['run', run], ['talk', find(/talk/i)]]) if (c) { const a = mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); acts[k] = a; }
   if (acts.idle) acts.idle.setEffectiveWeight(1); else if (acts.walk) acts.walk.setEffectiveWeight(1);
   const D = () => new THREE.Object3D(), arm = () => ({ sh: D(), el: D() }), leg = () => ({ hp: D(), kn: D() });
+  const bones = {}; model.traverse(o => { if (o.isBone) bones[o.name] = o; });
   root.userData = {
+    bones, handR: bones.hand_r || null, pose: null,
     imported: true, body, tor: D(), head: D(), aL: arm(), aR: arm(), lL: leg(), lR: leg(), long: false, mixer, acts, lastT: performance.now(), wI: 1, wW: 0, wR: 0, wT: 0, talking: false,
     mats: { top: new THREE.MeshLambertMaterial({ color: '#556' }), bottom: new THREE.MeshLambertMaterial({ color: '#334' }), skin: new THREE.MeshLambertMaterial({ color: '#c8956a' }) }, scale: body.scale
   };
@@ -97,4 +99,10 @@ export function stepImported(u, amp, still) {
   if (a.run) a.run.setEffectiveWeight(u.wR);
   if (!a.idle && !a.walk) { u.body.position.y = moving ? Math.abs(Math.sin(now / 160)) * 0.04 : 0; u.body.rotation.z = moving ? Math.sin(now / 320) * 0.04 : Math.sin(now / 1500) * 0.01; }
   u.mixer.update(dt);
+  if (u.pose && u.bones) applyPose(u);
+}
+const _q = new THREE.Quaternion(), _e = new THREE.Euler();
+function applyPose(u) {
+  // pose: { boneName: [rx, ry, rz] } extra local rotation (radians) applied over the animation, with weight u.poseW
+  for (const n in u.pose) { const b = u.bones[n]; if (!b) continue; const r = u.pose[n]; _e.set(r[0], r[1], r[2], 'XYZ'); _q.setFromEuler(_e); b.quaternion.multiply(_q); }
 }

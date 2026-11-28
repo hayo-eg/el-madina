@@ -116,8 +116,21 @@ export class Shops {
     const names = { hair: 'قصات', top: 'فوق', pants: 'بناطيل', shoe: 'جزم', glasses: 'نضارات', hat: 'طواقي', soon: 'الأسلحة' };
     if (this.def.tab.length > 1) for (const t of this.def.tab) { const b = document.createElement('button'); b.textContent = names[t]; b.className = t === this.tab ? 'on' : ''; b.onclick = () => { this.tab = t; this.pick = null; this._render(); }; tabs.appendChild(b); }
     if (this.tab === 'soon') {
-      for (const n of WEAPONS_SOON) { const d = document.createElement('div'); d.className = 'si'; d.innerHTML = '<i style="background:#444"></i><b></b><small>قريباً</small>'; d.querySelector('b').textContent = n; grid.appendChild(d); }
-      this.ov.querySelector('#shBuy').disabled = true; this.ov.querySelector('#shPrice').textContent = ''; return;
+      const W = this.h.weapons(), me = this, cats = { 0: '#7a7f88' };
+      if (this.wsel === undefined) this.wsel = 2;
+      W.list.forEach((w, i) => {
+        if (!i) return;
+        const own = !!W.owned[i], d = document.createElement('div'); d.className = 'si' + (this.wsel === i ? ' sel' : '');
+        d.innerHTML = '<i></i><b></b><small></small>'; d.querySelector('i').style.background = w.melee ? '#c9a46a' : w.quiet ? '#5b6b8a' : '#d9534f';
+        d.querySelector('b').textContent = w.name; d.querySelector('small').textContent = own ? 'عندك' : w.price + ' ج';
+        d.title = w.desc; d.onclick = () => { me.wsel = i; me._render(); };
+        grid.appendChild(d);
+      });
+      const w = W.list[this.wsel], own = !!W.owned[this.wsel], buy = this.ov.querySelector('#shBuy');
+      const info = document.createElement('div'); info.style.cssText = 'grid-column:1/-1;color:#9fb4d8;font-size:12px;text-align:center'; info.textContent = w.desc + (w.melee ? '' : ' · ذخيرة ' + w.mag + ' · ضرر ' + w.dmg); grid.appendChild(info);
+      for (const n of ['عتلة', 'ساطور', 'بلطة', 'بونية حديد', 'مسدس تقيل', 'ميكرو رشاش']) { const d = document.createElement('div'); d.className = 'si'; d.style.opacity = '.45'; d.innerHTML = '<i style="background:#444"></i><b></b><small>قريباً</small>'; d.querySelector('b').textContent = n; grid.appendChild(d); }
+      this.ov.querySelector('#shPrice').textContent = own ? '' : w.price + ' ج';
+      buy.textContent = own ? 'جهّز السلاح' : 'اشتري'; buy.disabled = !own && this.h.cash() < w.price; return;
     }
     const key = this.tab, list = this._items(key);
     if (key === 'hair') { // hair colors row first
@@ -138,6 +151,7 @@ export class Shops {
     this.curItem = it; this.curKey = key;
   }
   _buy() {
+    if (this.tab === 'soon') { const W = this.h.weapons(); if (this.h.buyWeapon(this.wsel)) { this.h.equipWeapon(this.wsel); this.h.banner('جهّزت ' + W.list[this.wsel].name, '#7ee787', 1200); } this._render(); return; }
     const it = this.curItem, key = this.curKey; if (!it) return;
     const own = this.owned.has(it.id) || it.p === 0;
     if (!own) { if (this.h.cash() < it.p) { this.h.banner('الفلوس مش كفاية', '#ff6b6b', 1200); return; } this.h.spend(it.p); this.owned.add(it.id); }

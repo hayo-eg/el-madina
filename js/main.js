@@ -101,6 +101,9 @@ const audio = {
       this.nb(t, 0.16, { hp: 250, lp: 2600 * r, g: 0.6, rev: 0.6 });
       this.th(t, 190 * r, 55, 0.14, 0.9);
       this.nb(t + 0.02, 0.55, { hp: 120, lp: 900, g: 0.22, rev: 1.2 });
+    } else if (k === 4) { // silenced: soft puff
+      this.nb(t, 0.05, { hp: 700, lp: 3500, g: 0.35, rev: 0.2 });
+      this.th(t, 150 * r, 70, 0.06, 0.3);
     } else if (k === 2) { // SMG: tighter, higher, quick
       this.nb(t, 0.035, { hp: 2600, lp: 12000, g: 0.8, rev: 0.25 });
       this.nb(t, 0.09, { hp: 400, lp: 3500 * r, g: 0.5, rev: 0.3 });
@@ -203,13 +206,13 @@ resize();
 
 // ---------- World ----------
 window.__models = Models;
-window.__loadModels = () => { if (window.__modelsP) return window.__modelsP; return window.__modelsP = initModels(window.GAME_VERSION || '0').then(() => { if (Models.ready && typeof player !== 'undefined') { player.rebuild(lookOpts(shops.look)); npcs.rebuildAll(scene); if (Models.variantsP) Models.variantsP.then(() => { try { player.rebuild(lookOpts(shops.look)); } catch (e) {} }); } return Models; }).catch(() => Models); };
+window.__loadModels = () => { if (window.__modelsP) return window.__modelsP; return window.__modelsP = initModels(window.GAME_VERSION || '0').then(() => { if (Models.ready && typeof player !== 'undefined') { player.rebuild(lookOpts(shops.look)); attachGun(); npcs.rebuildAll(scene); if (Models.variantsP) Models.variantsP.then(() => { try { player.rebuild(lookOpts(shops.look)); attachGun(); } catch (e) {} }); } return Models; }).catch(() => Models); };
 const city = buildCity(scene);
 const colliders = city.colliders;
 const controls = new Controls();
 const START = { x: roadCoord(3), z: roadCoord(3) + (CFG.block + CFG.road) / 2 };
 const player = new Player(scene, START.x, START.z);
-const shops = new Shops(scene, colliders, { cash: () => missions.cash, spend: n => { missions.cash -= n; hud.cash(missions.cash); saveGame(); }, banner: (t, c, ms) => banner(t, c, ms), openOverlay: (id, on) => openOverlay(id, on), applyLook: o => player.rebuild(o) });
+const shops = new Shops(scene, colliders, { cash: () => missions.cash, spend: n => { missions.cash -= n; hud.cash(missions.cash); saveGame(); }, banner: (t, c, ms) => banner(t, c, ms), openOverlay: (id, on) => openOverlay(id, on), applyLook: o => { player.rebuild(o); attachGun(); }, weapons: () => ({ list: WEAPONS, owned }), buyWeapon: i => { const w = WEAPONS[i]; if (owned[i]) return true; if (missions.cash < w.price) { banner('الفلوس مش كفاية', '#ff6b6b', 1200); return false; } missions.cash -= w.price; hud.cash(missions.cash); owned[i] = true; saveGame(); banner('اشتريت ' + w.name, '#7ee787', 1300); return true; }, equipWeapon: i => setWeapon(i) });
 window.__shops = shops;
 player.heading = 0;
 
@@ -254,6 +257,7 @@ const SAVE_KEY = 'madina_save_v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) {}
 const owned = saved.owned || [true, true, false, false];
+while (owned.length < 16) owned.push(false);
 const missions = new Missions(scene, hud, audio);
 missions.cash = saved.cash || 0; hud.cash(missions.cash);
 let saveJobsRef = null;
@@ -308,25 +312,56 @@ const focus = { x: player.x, z: player.z };
 // ---------- Weapons ----------
 const WEAPONS = [
   { name: 'بدون سلاح', mag: 0 },
-  { name: 'مسدس', mag: 12, cd: 0.28, dmg: 30, range: 62, pellets: 1, spread: 0.012, auto: false, kind: 1, len: 0.28 },
-  { name: 'رشاش خفيف', mag: 30, cd: 0.085, dmg: 13, range: 52, pellets: 1, spread: 0.045, auto: true, kind: 1, len: 0.5 },
-  { name: 'خرطوش', mag: 6, cd: 0.85, dmg: 22, range: 30, pellets: 6, spread: 0.11, auto: false, kind: 2, len: 0.7 },
+  { name: 'مسدس', mag: 12, cd: 0.28, dmg: 30, range: 62, pellets: 1, spread: 0.012, auto: false, snd: 1, rl: 1.2, pose: 'one', price: 0, desc: 'سلاحك الأساسي' },
+  { name: 'رشاش خفيف', mag: 30, cd: 0.085, dmg: 13, range: 52, pellets: 1, spread: 0.045, auto: true, snd: 2, rl: 1.4, pose: 'two', price: 900, desc: 'نار سريعة' },
+  { name: 'خرطوش', mag: 6, cd: 0.85, dmg: 22, range: 30, pellets: 6, spread: 0.11, auto: false, snd: 3, rl: 1.6, pose: 'two', price: 1400, desc: 'قوة كبيرة من قريب' },
+  { name: 'عصاية بيسبول', mag: 0, melee: true, cd: 0.6, dmg: 38, reach: 2.6, snd: 0, pose: 'melee', price: 150, desc: 'ضرب قوي من قريب' },
+  { name: 'سكينة', mag: 0, melee: true, cd: 0.32, dmg: 24, reach: 1.9, snd: 0, pose: 'melee', price: 120, desc: 'سريعة وقريبة' },
+  { name: 'ريفولفر', mag: 6, cd: 0.6, dmg: 58, range: 70, pellets: 1, spread: 0.01, auto: false, snd: 1, rl: 2.0, pose: 'one', price: 650, desc: 'طلقة تقيلة' },
+  { name: 'بندقية آلية', mag: 30, cd: 0.1, dmg: 22, range: 85, pellets: 1, spread: 0.03, auto: true, snd: 2, rl: 1.8, pose: 'two', price: 2600, desc: 'دقيقة ومدى بعيد' },
+  { name: 'قناصة', mag: 5, cd: 1.15, dmg: 120, range: 150, pellets: 1, spread: 0.002, auto: false, snd: 3, rl: 2.4, pose: 'two', price: 3200, desc: 'طلقة واحدة من بعيد' },
+  { name: 'خرطوش مقطوع', mag: 2, cd: 0.45, dmg: 26, range: 20, pellets: 8, spread: 0.16, auto: false, snd: 3, rl: 1.5, pose: 'one', price: 1100, desc: 'طلقتين قريبتين' },
+  { name: 'رشاش بكاتم', mag: 25, cd: 0.09, dmg: 12, range: 48, pellets: 1, spread: 0.04, auto: true, snd: 2, quiet: true, rl: 1.4, pose: 'two', price: 1800, desc: 'صوته واطي' },
 ];
+// weapon model parts: [w, h, l, x, y, z, color]; z forward
+const WM = {
+  1: [[.07, .12, .28, 0, 0, .14, 0], [.06, .16, .08, 0, -.12, .08, 0]],
+  2: [[.07, .12, .5, 0, 0, .25, 0], [.06, .16, .08, 0, -.12, .08, 0], [.05, .2, .07, 0, -.14, .3, 0]],
+  3: [[.07, .1, .7, 0, 0, .35, 0], [.08, .1, .22, 0, -.02, -.1, 1], [.06, .06, .3, 0, -.08, .3, 1]],
+  4: [[.05, .05, .6, 0, 0, .3, 2], [.08, .08, .3, 0, 0, .75, 2], [.04, .04, .16, 0, 0, -.06, 0]],
+  5: [[.02, .05, .24, 0, 0, .14, 3], [.035, .04, .12, 0, 0, -.04, 0]],
+  6: [[.06, .1, .22, 0, 0, .12, 3], [.09, .09, .06, 0, 0, .06, 3], [.06, .15, .08, 0, -.12, .02, 1]],
+  7: [[.07, .11, .8, 0, 0, .4, 0], [.06, .14, .25, 0, -.02, -.12, 1], [.05, .2, .08, 0, -.14, .32, 0], [.04, .05, .12, 0, .08, .25, 0]],
+  8: [[.06, .1, 1.0, 0, 0, .5, 0], [.06, .13, .28, 0, -.02, -.14, 1], [.055, .055, .32, 0, .09, .4, 0], [.03, .1, .04, 0, -.1, .3, 0]],
+  9: [[.04, .04, .4, -.03, 0, .2, 0], [.04, .04, .4, .03, 0, .2, 0], [.07, .14, .1, 0, -.1, -.02, 1]],
+  10: [[.07, .12, .45, 0, 0, .22, 0], [.06, .16, .08, 0, -.12, .08, 0], [.05, .2, .07, 0, -.14, .3, 0], [.055, .055, .28, 0, 0, .58, 4]],
+};
+const GRIP = {1:.02,2:.1,3:.25,4:0,5:0,6:.03,7:.18,8:.2,9:.05,10:.1};
+const WCOL = ['#23262b', '#6b4a2b', '#8a5a2b', '#c9ced6', '#3b3f46'];
+while (saved.owned && saved.owned.length < WEAPONS.length) saved.owned.push(false);
 const wState = WEAPONS.map(w => ({ ammo: w.mag, reload: 0 }));
 let cur = 0, fireCool = 0, aimT = 0, aimYaw = 0;
 const gunGroup = new THREE.Group();
 {
-  const dark = new THREE.MeshLambertMaterial({ color: '#23262b' });
+  const mats = WCOL.map(c => new THREE.MeshLambertMaterial({ color: c }));
   WEAPONS.forEach((w, i) => {
     if (!i) return;
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, w.len), dark); body.position.z = w.len / 2; g.add(body);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.08), dark); grip.position.set(0, -0.12, 0.08); g.add(grip);
-    if (i === 2) { const mg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.07), dark); mg.position.set(0, -0.14, 0.3); g.add(mg); }
+    let g = new THREE.Group();
+    for (const [bw, bh, bl, x, y, z, c] of WM[i]) { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bl), mats[c]); m.position.set(x, y, z); g.add(m); }
+    g.position.z = -(GRIP[i] || 0); const hold = new THREE.Group(); hold.add(g); g = hold;
     g.visible = false; gunGroup.add(g); gunGroup.userData[i] = g;
   });
   gunGroup.position.set(0.26, 1.18, 0.28);
   player.mesh.add(gunGroup);
+}
+function attachGun() {
+  const m = player.mesh, u = m.userData;
+  if (u.imported && u.handR) { // glued to the right hand bone, counter-scaled so size is in meters
+    u.handR.add(gunGroup); gunGroup.position.set(0, 0, 0); gunGroup.rotation.set(0, 0, 0);
+    const ws = new THREE.Vector3(); u.handR.getWorldScale(ws); gunGroup.scale.setScalar(1 / (ws.x || 1));
+    gunGroup.userData.onHand = true;
+  } else { m.add(gunGroup); gunGroup.position.set(0.26, 1.18, 0.28); gunGroup.rotation.set(0, 0, 0); gunGroup.scale.setScalar(1); gunGroup.userData.onHand = false; }
+  setWeapon(cur);
 }
 const sparks = [];
 const sparkGeo = new THREE.SphereGeometry(0.16, 6, 4);
@@ -353,8 +388,8 @@ function refreshWeaponHud() {
   const w = WEAPONS[cur], el = $('weaponHud');
   el.style.display = cur ? 'block' : 'none';
   $('wName').textContent = w.name;
-  $('wAmmo').textContent = cur ? (wState[cur].reload > 0 ? '...' : wState[cur].ammo + ' / مفتوح') : '';
-  $('cross').style.display = (cur && !car) ? 'block' : 'none';
+  $('wAmmo').textContent = cur && !w.melee ? (wState[cur].reload > 0 ? '...' : wState[cur].ammo + ' / ' + w.mag) : '';
+  $('cross').style.display = (cur && !car && !w.melee) ? 'block' : 'none';
   $('btnFire').style.display = !car ? 'flex' : 'none';
   setIcon($('btnFire'), cur ? 'bullet' : 'fist');
 }
@@ -392,6 +427,7 @@ const _v3 = new THREE.Vector3();
 function shoot() {
   const w = WEAPONS[cur], ws = wState[cur];
   if (!cur || car || ws.reload > 0 || fireCool > 0) return;
+  if (w.melee) return meleeHit(w);
   if (ws.ammo <= 0) { audio.dry(); fireCool = 0.3; startReload(); return; }
   ws.ammo--; fireCool = w.cd;
   const yaw = aimDirection(); aimYaw = yaw; aimT = 0.8;
@@ -399,9 +435,9 @@ function shoot() {
   const ox = player.x + sy * 0.6, oz = player.z + cy * 0.6;
   camera.getWorldDirection(_v3);
   const hl = Math.hypot(_v3.x, _v3.z) || 1, slope = _v3.y / hl;
-  audio.shot(cur);
-  npcs.alarm(player.x, player.z, cur === 3 ? 70 : 55);
-  camKick = Math.min(0.05, camKick + 0.012 * (cur === 3 ? 3 : 1));
+  audio.shot(w.quiet ? 4 : w.snd);
+  npcs.alarm(player.x, player.z, w.quiet ? 22 : w.snd === 3 ? 70 : 55);
+  camKick = Math.min(0.05, camKick + 0.012 * (w.snd === 3 ? 3 : 1));
   for (let p = 0; p < w.pellets; p++) {
     const a = yaw + (Math.random() - 0.5) * 2 * w.spread;
     const dx = Math.sin(a), dz = Math.cos(a);
@@ -421,7 +457,18 @@ function shoot() {
   if (ws.ammo <= 0) startReload();
   refreshWeaponHud();
 }
-let punchT = 0, punchCool = 0, camKick = 0;
+let punchT = 0, punchCool = 0, camKick = 0, swingT = 0;
+function meleeHit(w) {
+  fireCool = w.cd; swingT = 0.3;
+  const yaw = camYaw; aimYaw = yaw; aimT = 0.5; player.heading = yaw; player.syncMesh(); audio.swing();
+  const ox = player.x, oz = player.z, dx = Math.sin(yaw), dz = Math.cos(yaw);
+  const t = police.target(ox + dx * 0.2, oz + dz * 0.2, dx, dz, w.reach, npcs.list);
+  if (t) {
+    audio.punch(); spark(ox + dx * t.dist, 1.3, oz + dz * t.dist, '#fff2b0');
+    if (t.kind === 'npc') { npcs.hit(t.obj, w.dmg, 'punch', player.x, player.z); npcs.knock(t.obj, dx, dz, 1.1); npcs.alarm(t.obj.x, t.obj.z, 14); }
+    else if (t.kind === 'officer') { t.obj.hp -= w.dmg; t.obj.barT = 3.5; wantStars(Math.max(stars, 2)); if (t.obj.hp <= 0) wantStars(stars + 1); }
+  }
+}
 function punch() {
   if (punchCool > 0 || car) return;
   punchCool = 0.5; punchT = 0.32;
@@ -439,10 +486,30 @@ function punch() {
 function startReload() {
   const ws = wState[cur];
   if (!cur || ws.reload > 0 || ws.ammo >= WEAPONS[cur].mag) return;
-  ws.reload = cur === 3 ? 1.6 : 1.2; audio.reload(cur, ws.reload); refreshWeaponHud();
+  ws.reload = WEAPONS[cur].rl || 1.2; audio.reload(WEAPONS[cur].snd === 3 ? 3 : 1, ws.reload); refreshWeaponHud();
+}
+const _gq1 = new THREE.Quaternion(), _gq2 = new THREE.Quaternion(), _gq3 = new THREE.Quaternion();
+const _ge = new THREE.Euler();
+const GUN_TILT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0));
+const POSES = { one: { upperarm_r: [0, 0, -1.45] }, two: { upperarm_r: [0, 0, -1.45], upperarm_l: [0, 0, -1.45] } };
+function alignGun() {
+  const u0 = player.mesh.userData;
+  if (u0.imported) {
+    const w = WEAPONS[cur];
+    if (!cur || car) u0.pose = null;
+    else if (w.melee) { const k = swingT > 0 ? Math.sin(Math.PI * (1 - Math.max(0, swingT) / 0.3)) : 0; u0.pose = { upperarm_r: [0, 0, -0.75 - 0.75 * k], lowerarm_r: [0, 0, -1.0 + 0.8 * k] }; }
+    else u0.pose = POSES[w.pose] || POSES.one;
+    GUN_TILT.setFromEuler(_ge.set(cur && w.melee ? (cur === 4 ? -1.25 + (swingT > 0 ? 1.4 * Math.sin(Math.PI * (1 - Math.max(0, swingT) / 0.3)) : 0) : -0.5) : 0, 0, 0));
+  }
+  if (!gunGroup.userData.onHand || !cur) return;
+  const u = u0; if (!u.handR) return;
+  player.mesh.updateMatrixWorld(true);
+  u.handR.getWorldQuaternion(_gq1); player.mesh.getWorldQuaternion(_gq2);
+  gunGroup.quaternion.copy(_gq1.invert().multiply(_gq2).multiply(GUN_TILT));
 }
 function updateWeapons(dt) {
-  fireCool -= dt; aimT -= dt;
+  alignGun();
+  fireCool -= dt; aimT -= dt; swingT -= dt;
   const ws = wState[cur];
   if (cur && ws.reload > 0) { ws.reload -= dt; if (ws.reload <= 0) { ws.ammo = WEAPONS[cur].mag; refreshWeaponHud(); } }
 }
@@ -755,11 +822,7 @@ $('spUnit').textContent = S.kmh ? 'كم/س' : 'ميل/س';
 
 // ---------- menu: missions / shop / progress ----------
 let menuTab = story.done ? 'jobs' : 'story';
-const SHOP = [
-  { id: 'w2', name: 'رشاش خفيف', desc: 'نار سريعة', price: 900, type: 'weapon', idx: 2 },
-  { id: 'w3', name: 'خرطوش', desc: 'قوة كبيرة من قريب', price: 1400, type: 'weapon', idx: 3 },
-  { id: 'hp', name: 'علاج كامل', desc: 'صحتك ترجع 100%', price: 150, type: 'heal' },
-];
+const SHOP = [...WEAPONS.map((w, i) => ({ id: 'w' + i, name: w.name, desc: w.desc, price: w.price, type: 'weapon', idx: i })).filter(x => x.idx && x.price > 0), { id: 'hp', name: 'علاج كامل', desc: 'صحتك ترجع 100%', price: 150, type: 'heal' }];
 function renderMenu() {
   $('menuCash').textContent = missions.cash + ' ج';
   document.querySelectorAll('#menu .tab').forEach(b => b.classList.toggle('on', b.dataset.t === menuTab));
@@ -827,7 +890,7 @@ function loop(now) {
       if (dead <= 0) { player.mesh.rotation.x = 0; respawn(); }
     } else {
       // weapon keys
-      if (controls.pressed('weapon')) setWeapon((cur + 1) % WEAPONS.length);
+      if (controls.pressed('weapon')) { let n = cur; for (let k = 0; k < WEAPONS.length; k++) { n = (n + 1) % WEAPONS.length; if (n === 0 || owned[n]) break; } setWeapon(n); }
       for (let i = 0; i < 4; i++) if (controls.pressed('w' + i)) setWeapon(i);
       if (controls.pressed('reload')) startReload();
       if (car) {
@@ -969,6 +1032,7 @@ window.__game = {
   toNpc(d = 8, i = 0) { const n = npcs.list[i]; player.x = n.x - 2; player.z = n.z - d; return [n.x, n.z]; },
   lineup() { npcs.list.slice(0, 8).forEach((n, i) => { n.x = player.x - 7 + i * 2; n.z = player.z + 6; n.heading = Math.PI; n.idle = 99; n.mesh.position.set(n.x, 0.34, n.z); n.mesh.rotation.y = Math.PI; }); },
   setStars(n) { stars = 0; wantStars(n); },
+  gunT(a) { gunGroup.rotation.set(a[0], a[1], a[2]); gunGroup.position.set(a[3], a[4], a[5]); }, openShop(id) { shops.open(shops.list.find(d => d.id === id)); }, closeShop() { shops.close(); }, eq(i) { owned[i] = true; setWeapon(i); }, setPose(o, h) { player.mesh.userData.pose = o; if (h !== undefined) { player.heading = h; player.syncMesh(); } }, handInfo() { const u = player.mesh.userData; return [!!u.handR, gunGroup.userData.onHand, gunGroup.scale.x]; },
   testCar() { const mesh = makeCar(0xd04040, 'sedan'); mesh.position.set(player.x + 2.5, 0, player.z); scene.add(mesh); const o = { mesh, x: player.x + 2.5, z: player.z, heading: 0, speed: 0, parked: true, job: true }; parked.push(o); if (!car) enterCar(o); },
   enterStoryCar(id) { const o = story.cars[id]; if (o && !car) enterCar(o); }, clearStars() { police.clear(); stars = 0; evade = 0; refreshStars(); }, setPlayer(x, z) { if (car) { car.x = x; car.z = z; } else { player.x = x; player.z = z; player.syncMesh(); } }, jobs, startJob(id) { return jobs.start(id, { x: player.x, z: player.z }); }, saveGame, owned, setWeapon, police, openOverlay, shoot, punch, npcs, resolveCars, get car() { return car; }, setCam(y, p) { camYaw = y; camPitch = p; },
   traffic, parked, scene, camera,
