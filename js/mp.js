@@ -74,9 +74,16 @@ export class Multiplayer {
     return out;
   }
   save(s) { try { localStorage.setItem(KEY, JSON.stringify(s || this.settings)); } catch (e) {} }
+  roomCode() {
+    if (this.net.online && this.net.room) return this.net.room;
+    const inp = $('netRoom');
+    if (inp && inp.value) return cleanRoom(inp.value);
+    return cleanRoom(this.settings.room);
+  }
   inviteLink() {
-    try { const u = new URL(location.href); u.search = '?room=' + this.net.room; return u.toString(); }
-    catch (e) { return location.origin + location.pathname + '?room=' + this.net.room; }
+    const room = this.roomCode();
+    try { const u = new URL(location.href); u.search = '?room=' + room; return u.toString(); }
+    catch (e) { return location.origin + location.pathname + '?room=' + room; }
   }
 
   // ---------- lifecycle ----------
@@ -230,6 +237,7 @@ export class Multiplayer {
     $('netClose').addEventListener('click', () => this.closePanel());
     $('netGo').addEventListener('click', () => this.toggleConnect());
     $('netCopy').addEventListener('click', () => this.copyLink());
+    $('netRoom').addEventListener('input', () => { const l = $('netLink'); if (l) l.textContent = this.inviteLink(); });
     const st = $('startNet');
     if (st) st.addEventListener('click', () => this.openPanel());
 
@@ -250,7 +258,7 @@ export class Multiplayer {
 
   fillPanel() {
     $('netName').value = this.settings.name;
-    $('netRoom').value = this.net.online ? this.net.room : this.settings.room;
+    $('netRoom').value = this.roomCode();
     this.syncStatus();
     this.renderList();
   }
