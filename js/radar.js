@@ -47,6 +47,9 @@ function blip(g, x, y, kind, t) {
     const on = Math.floor(t * 4) % 2 === 0;
     g.fillStyle = on ? '#ff3b3b' : '#3b82ff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
     g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); g.stroke();
+  } else if (kind === 'friend') {
+    g.fillStyle = '#3ddc84'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); g.stroke();
   } else if (kind === 'weapon') {
     g.fillStyle = '#e8e8e8'; g.fillRect(-6, -6, 12, 12);
   }
@@ -82,6 +85,7 @@ export class Radar {
     };
     if (info.marker) place(info.marker.x, info.marker.z, 'marker');
     for (const p of info.police) place(p.x, p.z, 'police');
+    for (const p of info.friends || []) place(p.x, p.z, 'friend');
     // player arrow (always up)
     g.save(); g.translate(C, C);
     g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 3;
@@ -107,6 +111,7 @@ export class Radar {
     const pt = (x, z) => [off + (x + S / 2) * k, off + (z + S / 2) * k];
     if (info.marker) { const [x, y] = pt(info.marker.x, info.marker.z); blip(g, x, y, 'marker', t); }
     for (const p of info.police) { const [x, y] = pt(p.x, p.z); blip(g, x, y, 'police', t); }
+    for (const p of info.friends || []) { const [x, y] = pt(p.x, p.z); blip(g, x, y, 'friend', t); }
     const [ax, ay] = pt(info.x, info.z);
     g.save(); g.translate(ax, ay); g.rotate(Math.PI - info.heading);
     g.fillStyle = '#1b6cff'; g.strokeStyle = '#fff'; g.lineWidth = 3;

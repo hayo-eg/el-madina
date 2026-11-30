@@ -15,6 +15,7 @@ import { Radar } from './radar.js';
 import { Police } from './police.js';
 import { Jobs, JOB_DEFS } from './jobs.js';
 import { S, buildSettingsUI } from './settings.js';
+import { Multiplayer } from './mp.js';
 
 const $ = id => document.getElementById(id);
 
@@ -308,6 +309,21 @@ let hp = 100, hurtCool = 0, lastHurt = -99;
 let stars = 0, evade = 0, bust = 0, banTimer = 0, dead = 0;
 let gameT = 0, frames = 0;
 const focus = { x: player.x, z: player.z };
+
+// ---------- online (other players) ----------
+const mp = new Multiplayer({
+  scene,
+  getCar: () => car,
+  getPos: () => ({ x: car ? car.x : player.x, z: car ? car.z : player.z }),
+  onTeleport: id => {
+    const p = mp.net.peers.get(id);
+    if (!p) return;
+    if (car) { car.x = p.x + 2.5; car.z = p.z + 2.5; car.speed = 0; }
+    else { player.x = p.x + 2.5; player.z = p.z + 2.5; player.syncMesh(); }
+    focus.x = car ? car.x : player.x; focus.z = car ? car.z : player.z;
+    banner('روحت عند ' + p.name, '#7ee787', 1400);
+  },
+});
 
 // ---------- Weapons ----------
 const WEAPONS = [
@@ -787,7 +803,7 @@ let mapT = 0;
 function radarInfo() {
   return {
     x: car ? car.x : player.x, z: car ? car.z : player.z, heading: camYaw,
-    marker: story.markerPos() || (jobs.active ? jobs.markerPos() : missions.markerPos()), police: police.blips(),
+    marker: story.markerPos() || (jobs.active ? jobs.markerPos() : missions.markerPos()), police: police.blips(), friends: mp.blips(),
   };
 }
 function openOverlay(id, on) {
@@ -882,7 +898,7 @@ function loop(now) {
   if (controls.pressed('menu') && started) { renderMenu(); openOverlay('menu', $('menu').style.display !== 'flex'); }
   if (controls.pressed('esc')) { shops.close(); openOverlay('menu', false); openOverlay('settings', false); openOverlay('pauseMap', false); }
 
-  if (started && !paused) {
+  if (started && !paused && !mp.busy()) {
     gameT += dt; crashCool -= dt;
     const px = car ? car.x : player.x, pz = car ? car.z : player.z;
     if (dead > 0) {
@@ -954,7 +970,10 @@ function loop(now) {
     else if (frames % 2 === 1 && frames < 3) radar.draw(radarInfo(), gameT);
   }
 
-  if (started) story.update(dt, (paused && !story.cineActive) || dead > 0);
+  if (mp && started) {
+    mp.update(dt, { x: car ? car.x : player.x, z: car ? car.z : player.z, h: car ? car.heading : player.heading, m: car ? 1 : 0, s: car ? Math.abs(car.speed) : player.moving });
+  }
+  if (started) story.update(dt, (paused && !story.cineActive) || mp.busy() || dead > 0);
   city.update(performance.now() / 1000);
   updateCamera(dt);
   if (!paused) { updateSmoke(dt); updateSparks(dt); updateBars(); }
@@ -1008,6 +1027,7 @@ $('startBtn').addEventListener('click', () => {
   if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume();
   $('start').style.display = 'none';
   started = true;
+  mp.autoStart();
   Promise.race([window.__loadModels(), new Promise(r => setTimeout(r, 9000))]).then(() => story.begin());
   missions._banner();
   if (S.radio) { audio.radio(true); banner('راديو ماينا FM', '#ff7ac8', 2200); }
@@ -1035,5 +1055,10 @@ window.__game = {
   gunT(a) { gunGroup.rotation.set(a[0], a[1], a[2]); gunGroup.position.set(a[3], a[4], a[5]); }, openShop(id) { shops.open(shops.list.find(d => d.id === id)); }, closeShop() { shops.close(); }, eq(i) { owned[i] = true; setWeapon(i); }, setPose(o, h) { player.mesh.userData.pose = o; if (h !== undefined) { player.heading = h; player.syncMesh(); } }, handInfo() { const u = player.mesh.userData; return [!!u.handR, gunGroup.userData.onHand, gunGroup.scale.x]; },
   testCar() { const mesh = makeCar(0xd04040, 'sedan'); mesh.position.set(player.x + 2.5, 0, player.z); scene.add(mesh); const o = { mesh, x: player.x + 2.5, z: player.z, heading: 0, speed: 0, parked: true, job: true }; parked.push(o); if (!car) enterCar(o); },
   enterStoryCar(id) { const o = story.cars[id]; if (o && !car) enterCar(o); }, clearStars() { police.clear(); stars = 0; evade = 0; refreshStars(); }, setPlayer(x, z) { if (car) { car.x = x; car.z = z; } else { player.x = x; player.z = z; player.syncMesh(); } }, jobs, startJob(id) { return jobs.start(id, { x: player.x, z: player.z }); }, saveGame, owned, setWeapon, police, openOverlay, shoot, punch, npcs, resolveCars, get car() { return car; }, setCam(y, p) { camYaw = y; camPitch = p; },
-  traffic, parked, scene, camera,
+  traffic, parked, scene, camera, mp,
+  mpConnect(room, name) { mp.settings = { name, room, on: true }; mp.save(); mp.clearAll(); mp.net.connect(room, name); return mp.net.room; },
+  mpState() { return { status: mp.net.status, room: mp.net.room, id: mp.net.id, peers: mp.list(), log: mp.log.slice(-6) }; },
+  mpChat(t) { const r = mp.net.chat(t); if (r) mp.addChat({ own: true, name: mp.settings.name, text: r }); return r; },
+  mpOpen() { mp.openPanel(); },
+  get mpPeerObjs() { return [...mp.peers.values()].map(o => ({ id: o.p.id, name: o.p.name, x: o.p.x, z: o.p.z, m: o.p.m, visible: o.mesh.visible, car: o.car.visible })); },
 };

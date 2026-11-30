@@ -144,6 +144,50 @@
   @media (max-height:500px) { #start { padding:6px; gap:2px; } #start h2 { margin:2px 0 6px; font-size:13px; line-height:1.5; } #start .keys { display:none; } #logoSlot2 img { height:34px; } #start h1 { line-height:1.15; } #startBtn { padding:10px 44px; font-size:20px; } #load { gap:8px; } #logoSlot2 { line-height:0; } }
   #lockup { max-height:58vh; max-width:70vw; border-radius:12px; }
   #logoSlot2 img { height:clamp(40px,14vh,84px); }
+
+  /* ---------- online: chat + friends ---------- */
+  #btnChat { position:fixed; z-index:30; top:calc(var(--st) + 8px); width:clamp(30px,9vh,38px); height:clamp(30px,9vh,38px);
+    border-radius:50%; background:rgba(20,30,48,.75); border:2px solid rgba(255,255,255,.4); color:#fff; pointer-events:auto;
+    display:flex; align-items:center; justify-content:center;
+    left:calc(var(--sl) + var(--r) + 18px + (clamp(30px,9vh,38px) + 8px) * 3); }
+  #btnChat.on { border-color:#7ee787; box-shadow:0 0 10px rgba(126,231,135,.5); }
+  #chatBadge { position:absolute; top:-5px; right:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:9px;
+    background:#7ee787; color:#0b1120; font-size:11px; font-weight:900; display:none; align-items:center; justify-content:center; }
+  #chatLog { top:calc(var(--st) + var(--r) + 26px); left:calc(var(--sl) + 8px); width:min(46vw,320px);
+    display:flex; flex-direction:column; gap:3px; align-items:flex-start; direction:ltr; }
+  #chatLog div { max-width:100%; direction:rtl; text-align:right; background:rgba(10,16,28,.78); border-radius:10px; padding:3px 10px; color:#fff;
+    font-size:clamp(11px,2.9vh,14px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:opacity .5s; }
+  #chatLog b { color:#ffd166; }
+  #chatLog .sys { background:transparent; color:#9fb4d8; font-size:clamp(10px,2.6vh,12px); }
+  #chatOv, #netOv { z-index:75; align-items:flex-start; padding-top:calc(var(--st) + 5vh); }
+  #chatOv .panel, #netOv .panel { max-height:82vh; }
+  #chatList { max-height:34vh; overflow:auto; display:flex; flex-direction:column; gap:4px; margin-bottom:8px; }
+  #chatList div { font-size:14px; line-height:1.55; background:rgba(255,255,255,.05); border-radius:9px; padding:5px 9px; word-break:break-word; }
+  #chatList b { color:#ffd166; margin-left:6px; }
+  #chatList .sys, #netList .empty, #chatList .empty { background:transparent; color:#8fa3c8; font-size:13px; text-align:center; padding:6px; }
+  #chatRow { display:flex; gap:8px; }
+  #chatIn { flex:1; min-width:0; background:#0e1420; color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:10px;
+    padding:10px 12px; font-family:inherit; font-size:16px; }
+  #chatSend { background:#ffd166; color:#111; border:none; border-radius:10px; padding:0 18px; font-family:inherit; font-weight:800; font-size:15px; }
+  #netStatus { font-size:14px; font-weight:700; margin-bottom:8px; padding:7px 10px; border-radius:10px; background:rgba(255,255,255,.06); color:#9fb4d8; }
+  #netStatus.on { color:#7ee787; } #netStatus.connecting, #netStatus.retry { color:#ffd166; }
+  #netGo { width:100%; background:#ffd166; color:#111; border:none; border-radius:12px; padding:11px; font-family:inherit; font-weight:800; font-size:16px; margin:10px 0; }
+  #netLinkBox { display:flex; gap:8px; align-items:center; background:#0e1420; border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:7px 9px; }
+  #netLink { flex:1; min-width:0; font-size:11px; color:#9fb4d8; direction:ltr; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #netCopy { background:rgba(255,255,255,.14); color:#fff; border:none; border-radius:8px; padding:7px 10px; font-family:inherit; font-size:12px; font-weight:700; white-space:nowrap; }
+  #netOv .row input[type=text] { background:#0e1420; color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:8px;
+    padding:6px 10px; font-family:inherit; font-size:15px; min-width:150px; }
+  #netList { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+  .netrow { display:flex; align-items:center; gap:8px; background:#0e1420; border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:7px 10px; }
+  .netrow b { font-size:14px; } .netrow small { color:#9fb4d8; font-size:12px; flex:1; }
+  .netrow button { background:#ffd166; color:#111; border:none; border-radius:8px; padding:6px 10px; font-family:inherit; font-weight:800; font-size:12px; }
+  #netNote { margin-top:10px; font-size:11px; color:#8fa3c8; line-height:1.7; }
+  #startRow { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  #startNet { pointer-events:auto; cursor:pointer; border:2px solid rgba(126,231,135,.65); background:rgba(126,231,135,.12);
+    color:#c9f7d2; border-radius:16px; padding:14px 22px; font-family:inherit; font-size:16px; font-weight:800; }
+  #startNet:active { transform:scale(.97); }
+  #netHint { margin-top:8px; font-size:12px; color:#9fb4d8; }
+  @media (max-height:500px) { #startNet { padding:9px 14px; font-size:13px; border-radius:12px; } #netHint { margin-top:2px; font-size:11px; } }
 </style>
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -158,7 +202,7 @@
 <div id="vig"></div>
 <div id="splash"><img src="./assets/duplex-logo-768.webp" alt="Duplex Games"></div>
 <div id="load"><img id="lockup" src="./assets/lockup-768.webp" alt="الحارة المفتوحة"><div id="loadBar"><div id="loadFill"></div></div><div id="loadTip">جاري تحميل المدينة...</div></div>
-<div id="ver">v24</div>
+<div id="ver">v25</div>
 <div id="rot"><b>⟳</b><div>لف الموبايل بالعرض عشان تلعب</div></div>
 
 <div id="mission" class="hud"><span id="missionText">جاري التحميل...</span><div id="timerBar"><div id="timerFill"></div></div></div>
@@ -167,6 +211,8 @@
 <div id="weaponHud" class="hud"><span id="wName"></span><small id="wAmmo"></small></div>
 <div id="mapWrap" class="hud"><div id="radarRing"><canvas id="minimap" width="300" height="300"></canvas></div><div id="bars"><div><i id="hpFill"></i></div><div><i id="arFill"></i></div></div></div>
 <button id="btnGear" aria-label="settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button><button id="btnFull" aria-label="fullscreen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="btnMenu" aria-label="menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button id="btnChat" aria-label="chat"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.5h8M8 13h5"/></svg><span id="chatBadge">0</span></button>
+<div id="chatLog" class="hud"></div>
 <div id="speed" class="hud">0 <small id="spUnit">كم/س</small></div>
 <div id="hint" class="hud">WASD حركة · E ركوب/نزول · F أو كليك نار · كليك يمين+سحب: كاميرا · Q سلاح · R تعمير · Shift فرملة يد · M خريطة</div>
 <div id="prompt" class="hud"></div>
@@ -183,14 +229,29 @@
   <button id="btnAction" class="tbtn" aria-label="enter"><svg class="ic" viewBox="0 0 48 48"><path class="f" d="M5 30l3-9 5-6h18l7 8 6 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" opacity=".9"/><path d="M15 17l-3 9h13V17z" fill="#0b1120"/><circle cx="14" cy="36" r="4.5" fill="#0b1120" stroke="currentColor" stroke-width="2"/><circle cx="36" cy="36" r="4.5" fill="#0b1120" stroke="currentColor" stroke-width="2"/><path d="M27 27h4" stroke="#0b1120" stroke-width="3"/></svg></button>
 </div>
 
+<div id="chatOv" class="ov"><div class="panel">
+  <h3><span>شات الحارة</span><span style="display:flex;gap:6px"><button class="xbtn" id="btnNet" aria-label="friends"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17.5 13.6c2.3 0 4 1.6 4 3.9"/></svg></button><button class="xbtn" id="chatClose" aria-label="close">×</button></span></h3>
+  <div id="chatList"></div>
+  <div id="chatRow"><input id="chatIn" type="text" maxlength="120" dir="rtl" autocomplete="off" placeholder="اكتب رسالة لأصحابك"><button id="chatSend">ابعت</button></div>
+</div></div>
+<div id="netOv" class="ov"><div class="panel">
+  <h3><span>اللعب مع أصحابي</span><button class="xbtn" id="netClose" aria-label="close">×</button></h3>
+  <div id="netStatus" class="netstat off">مش متصل</div>
+  <div class="row"><span>اسمك</span><input id="netName" type="text" maxlength="14" dir="rtl" autocomplete="off"></div>
+  <div class="row"><span>كود الأوضة</span><input id="netRoom" type="text" maxlength="8" dir="ltr" autocomplete="off" spellcheck="false" style="text-transform:uppercase;text-align:center;letter-spacing:2px;font-weight:800"></div>
+  <button id="netGo">اتصل</button>
+  <div id="netLinkBox"><div id="netLink"></div><button id="netCopy">انسخ</button></div>
+  <div id="netList"></div>
+  <div id="netNote">الأونلاين شغال على سيرفرات مجانية عامة: مفيش حساب ولا فلوس، بس مفيش ضمان تشغيل 24 ساعة. اللي معاه الكود بس هو اللي يدخل الأوضة، وأي حد عنده الكود يقدر يقرا الشات، فمتبعتش فيه حاجة خاصة.</div>
+</div></div>
 <div id="settings" class="ov"><div class="panel"><h3><span>الإعدادات</span><button class="xbtn" id="setClose">×</button></h3><div id="settingsBody"></div></div></div>
 <div id="menu" class="ov"><div class="panel"><h3><span>القائمة <small id="menuCash"></small></span><button class="xbtn" id="menuClose">×</button></h3><div class="tabs"><button class="tab on" data-t="story">القصة</button><button class="tab" data-t="jobs">المهام</button><button class="tab" data-t="shop">المتجر</button><button class="tab" data-t="stats">التقدم</button></div><div id="menuBody"></div></div></div>
-<div id="pauseMap" class="ov"><canvas id="pmCanvas" width="900" height="900"></canvas><button class="xbtn" id="pmClose">×</button><div id="pmLegend"><span style='color:#6fa8ff'>● انت</span> · <span style='color:#ffd23f'>● المهمة</span> · <span style='color:#ff5b5b'>●</span><span style='color:#5b8cff'>●</span> بوليس</div></div>
+<div id="pauseMap" class="ov"><canvas id="pmCanvas" width="900" height="900"></canvas><button class="xbtn" id="pmClose">×</button><div id="pmLegend"><span style='color:#6fa8ff'>● انت</span> · <span style='color:#ffd23f'>● المهمة</span> · <span style='color:#ff5b5b'>●</span><span style='color:#5b8cff'>●</span> بوليس · <span style='color:#3ddc84'>●</span> أصحابك</div></div>
 
 <div id="start">
   <div id="logoSlot2"><img src="./assets/icon-hara.png" alt=""></div><h1>الحارة المفتوحة</h1><div class="by">by دوبلكس · Duplex Games</div>
   <h2>عالم مفتوح: امشي، شيل سلاحك، اركب أي عربية،<br>وصّل الركاب واهرب من البوليس</h2>
-  <div id="saveInfo"></div><button id="startBtn">ابدأ اللعب</button><button id="newBtn" style="display:none">لعبة جديدة (مسح التقدم)</button>
+  <div id="saveInfo"></div><div id="startRow"><button id="startBtn">ابدأ اللعب</button><button id="startNet">اللعب مع أصحابي</button></div><button id="newBtn" style="display:none">لعبة جديدة (مسح التقدم)</button><div id="netHint"></div>
   <div class="keys">
     <b>WASD</b> حركة &nbsp; <b>E</b> ركوب/نزول &nbsp; <b>F</b> أو كليك: نار &nbsp; <b>Q / 1-2-3</b> سلاح &nbsp; <b>R</b> تعمير<br>
     <b>Space</b> فرامل &nbsp; <b>Shift</b> فرملة يد (دريفت) &nbsp; <b>M</b> خريطة &nbsp; <b>P</b> إعدادات<br>
@@ -199,7 +260,7 @@
 </div>
 <div id="err"></div>
 
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/config.js": "./js/config.js?v=24", "./js/controls.js": "./js/controls.js?v=24", "./js/missions.js": "./js/missions.js?v=24", "./js/player.js": "./js/player.js?v=24", "./js/vehicles.js": "./js/vehicles.js?v=24", "./js/world.js": "./js/world.js?v=24", "./js/sky.js": "./js/sky.js?v=24", "./js/npc.js": "./js/npc.js?v=24", "./js/settings.js": "./js/settings.js?v=24", "./js/radar.js": "./js/radar.js?v=24", "./js/police.js": "./js/police.js?v=24", "./js/main.js": "./js/main.js?v=24", "./js/jobs.js": "./js/jobs.js?v=24", "./js/buildings.js": "./js/buildings.js?v=24", "./js/people.js": "./js/people.js?v=24", "./js/models.js": "./js/models.js?v=24", "./js/customize.js": "./js/customize.js?v=24", "./js/shops.js": "./js/shops.js?v=24", "./js/story.js": "./js/story.js?v=24" } }</script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js", "./js/config.js": "./js/config.js?v=25", "./js/controls.js": "./js/controls.js?v=25", "./js/missions.js": "./js/missions.js?v=25", "./js/player.js": "./js/player.js?v=25", "./js/vehicles.js": "./js/vehicles.js?v=25", "./js/world.js": "./js/world.js?v=25", "./js/sky.js": "./js/sky.js?v=25", "./js/npc.js": "./js/npc.js?v=25", "./js/settings.js": "./js/settings.js?v=25", "./js/radar.js": "./js/radar.js?v=25", "./js/police.js": "./js/police.js?v=25", "./js/main.js": "./js/main.js?v=25", "./js/jobs.js": "./js/jobs.js?v=25", "./js/buildings.js": "./js/buildings.js?v=25", "./js/people.js": "./js/people.js?v=25", "./js/models.js": "./js/models.js?v=25", "./js/customize.js": "./js/customize.js?v=25", "./js/shops.js": "./js/shops.js?v=25", "./js/story.js": "./js/story.js?v=25", "./js/net.js": "./js/net.js?v=25", "./js/mp.js": "./js/mp.js?v=25" } }</script>
 <script>
   window.__ICONS = {"fist": "<svg class=\"ic\" viewBox=\"0 0 48 48\"><path class=\"f\" d=\"M12 22c0-3 2-5 5-5h1c1-2 3-3 5-3 2 0 3 1 4 2 1-1 2-1 3-1 3 0 5 2 5 5v3c1 1 1 2 1 3v3c0 6-5 10-11 10h-2c-6 0-10-4-10-10z\"/><path d=\"M18 17v8M24 14v9M30 16v8\" stroke=\"#0008\" stroke-width=\"2\"/></svg>", "bullet": "<svg class=\"ic\" viewBox=\"0 0 48 48\"><g transform=\"rotate(35 24 24)\"><path class=\"f\" d=\"M24 5c5 3 7 8 7 14v3H17v-3c0-6 2-11 7-14z\"/><rect class=\"f\" x=\"17\" y=\"24\" width=\"14\" height=\"17\" rx=\"2\"/><rect x=\"17\" y=\"35\" width=\"14\" height=\"2\" fill=\"#0007\"/></g></svg>", "enter": "<svg class=\"ic\" viewBox=\"0 0 48 48\"><path class=\"f\" d=\"M5 30l3-9 5-6h18l7 8 6 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z\" opacity=\".9\"/><path d=\"M15 17l-3 9h13V17z\" fill=\"#0b1120\"/><circle cx=\"14\" cy=\"36\" r=\"4.5\" fill=\"#0b1120\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"36\" cy=\"36\" r=\"4.5\" fill=\"#0b1120\" stroke=\"currentColor\" stroke-width=\"2\"/><path d=\"M27 27h4\" stroke=\"#0b1120\" stroke-width=\"3\"/></svg>", "exit": "<svg class=\"ic\" viewBox=\"0 0 48 48\"><path d=\"M10 6h14a3 3 0 0 1 3 3v8M27 31v8a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V9\"/><path d=\"M20 24h22M35 16l8 8-8 8\"/></svg>", "brake": "<svg class=\"ic\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"14\"/><circle cx=\"24\" cy=\"24\" r=\"9\" stroke-dasharray=\"3 3\"/><path d=\"M24 15v10\" stroke-width=\"4\"/><circle class=\"f\" cx=\"24\" cy=\"31\" r=\"2.2\"/></svg>", "weapon": "<svg class=\"ic\" viewBox=\"0 0 48 48\"><path class=\"f\" d=\"M5 15h29l3 3h6v7h-9l-2 3-1 9a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2l1-9-2-3H5z\"/></svg><svg class=\"ic cyc\" viewBox=\"0 0 24 24\"><path d=\"M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5\"/></svg>"};
   (function(){ var p=4, f=document.getElementById('loadFill'), t=document.getElementById('loadTip');
@@ -211,9 +272,9 @@
 </script>
 <script type="module" src="./js/main.js"></script>
 <script>
-  window.GAME_VERSION = '24';
+  window.GAME_VERSION = '25';
   fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(j){
-    if (String(j.v) !== window.GAME_VERSION && !sessionStorage.getItem('madina_reload_' + j.v)) { sessionStorage.setItem('madina_reload_' + j.v, '1'); location.replace(location.pathname + '?v=' + j.v + '&t=' + Date.now()); }
+    if (String(j.v) !== window.GAME_VERSION && !sessionStorage.getItem('madina_reload_' + j.v)) { sessionStorage.setItem('madina_reload_' + j.v, '1'); var __r = new URLSearchParams(location.search).get('room'); location.replace(location.pathname + '?v=' + j.v + '&t=' + Date.now() + (__r ? '&room=' + encodeURIComponent(__r) : '')); }
   }).catch(function(){});
   window.__errors = [];
   window.addEventListener('error', function(e){
