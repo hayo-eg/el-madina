@@ -130,15 +130,16 @@ export class Net {
     if (!m || typeof m !== 'object' || typeof m.i !== 'string' || m.i === this.id) return;
     const id = m.i.slice(0, 12), now = performance.now();
     if (m.t === 'l') { if (this.peers.delete(id)) { this.onLeave(id); this.onPeers(); } return; }
+    const nm = (typeof m.n === 'string' && m.n) ? cleanName(m.n) : null;
     let p = this.peers.get(id);
     if (!p) {
-      p = { id, name: 'لاعب', x: 0, z: 0, h: 0, m: 0, s: 0, last: now, born: now };
+      p = { id, name: nm || 'لاعب', x: 0, z: 0, h: 0, m: 0, s: 0, last: now, born: now };
       this.peers.set(id, p);
       if (m.t === 'c') return; // chat from someone we never saw move: wait for a state packet
       this.onPeer(p); this.onPeers();
     }
     p.last = now;
-    if (typeof m.n === 'string' && m.n) p.name = cleanName(m.n);
+    if (nm) p.name = nm;
     if (m.t === 's') {
       if (typeof m.x === 'number' && isFinite(m.x) && typeof m.z === 'number' && isFinite(m.z)) {
         p.x = Math.max(-400, Math.min(400, m.x)); p.z = Math.max(-400, Math.min(400, m.z));

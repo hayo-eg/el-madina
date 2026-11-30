@@ -97,7 +97,7 @@ export class Multiplayer {
     if (this.peers.has(p.id)) return;
     const mesh = this.makeAvatar(p);
     const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(p.name), depthTest: false, transparent: true }));
-    tag.scale.set(1.9, 0.53, 1); tag.renderOrder = 999;
+    tag.scale.set(2.6, 0.73, 1); tag.renderOrder = 999;
     tag.position.set(p.x, 2.55, p.z);
     this.scene.add(tag);
     const carMesh = makeCar(CAR_COLORS[hash(p.id) % CAR_COLORS.length], CAR_TYPES[hash(p.id + 'c') % CAR_TYPES.length]);
