@@ -236,6 +236,29 @@ parked = parked.filter(c => {
   }
 }
 
+// ---------- garage ----------
+const GAR = { x: roadCoord(3) + 5.4, z: player.z + 3 - 24 };
+{
+  const pad = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 9), new THREE.MeshLambertMaterial({ color: '#1b2c44' }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.03; pad.add(floor);
+  const stripeM = new THREE.MeshBasicMaterial({ color: '#ffd166' });
+  for (let i = -2; i <= 2; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 8.2), stripeM); st.rotation.x = -Math.PI / 2; st.position.set(i * 1.35, 0.045, 0); pad.add(st); }
+  const postM = new THREE.MeshLambertMaterial({ color: '#2b4a6f' });
+  for (const [bx, bz] of [[-3.2, -4.2], [3.2, -4.2], [-3.2, 4.2], [3.2, 4.2]]) {
+    const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.85, 8), stripeM);
+    bo.position.set(bx, 0.45, bz); pad.add(bo);
+  }
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), postM);
+  post.position.set(-3.2, 1.15, -4.2); pad.add(post);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.1), new THREE.MeshBasicMaterial({ color: '#e8f1ff' }));
+  panel.position.set(-3.2, 2.35, -4.2); pad.add(panel);
+  const panel2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.1), new THREE.MeshBasicMaterial({ color: '#2b4a6f' }));
+  panel2.position.set(-3.2, 2.35, -4.28); pad.add(panel2);
+  pad.position.set(GAR.x, 0, GAR.z);
+  scene.add(pad);
+}
+
 let traffic = [];
 function spawnTraffic(i) {
   const bi = Math.floor(Math.random() * CFG.grid), bj = Math.floor(Math.random() * CFG.grid);
@@ -263,12 +286,14 @@ applyNpc();
 const SAVE_KEY = 'madina_save_v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (e) {}
+const GARAGE_MAX = 3;
+let garageCars = Array.isArray(saved.garage) ? saved.garage.filter(g => g && g.type).slice(0, GARAGE_MAX) : [];
 const owned = saved.owned || [true, true, false, false];
 while (owned.length < 16) owned.push(false);
 const missions = new Missions(scene, hud, audio);
 missions.cash = saved.cash || 0; hud.cash(missions.cash);
 let saveJobsRef = null;
-function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ cash: missions.cash, owned, done: saveJobsRef ? saveJobsRef.done : {}, story: story.save() })); } catch (e) {} }
+function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ cash: missions.cash, owned, done: saveJobsRef ? saveJobsRef.done : {}, story: story.save(), garage: garageCars })); } catch (e) {} }
 setInterval(saveGame, 8000);
 window.addEventListener('pagehide', saveGame);
 const police = new Police(scene, colliders);
@@ -600,6 +625,39 @@ function exitCar() {
   camYaw = car ? camYaw : camYaw; setWeapon(cur);
 }
 
+function onGaragePad() {
+  const px = car ? car.x : player.x, pz = car ? car.z : player.z;
+  return Math.hypot(px - GAR.x, pz - GAR.z) < 4.6;
+}
+function storeGarage() {
+  if (!car) return false;
+  if (garageCars.length >= GARAGE_MAX) { banner('الجراج مليان', '#ff6b6b', 1500); return false; }
+  const u = car.mesh.userData;
+  garageCars.push({ type: u.type || 'sedan', color: u.color || '#e74c3c' });
+  const side = fwd(car.heading + Math.PI / 2);
+  player.x = car.x + side.x * 2.8; player.z = car.z + side.z * 2.8; player.heading = car.heading;
+  const cc = collideCircleAABBs(player.x, player.z, 0.55, colliders);
+  player.x = cc.x; player.z = cc.z;
+  player.setVisible(true);
+  scene.remove(car.mesh);
+  car = null; audio.engine(0, false); setWeapon(cur);
+  saveGame();
+  banner('خزنت العربية في الجراج (' + garageCars.length + '/' + GARAGE_MAX + ')', '#7ee787', 1700);
+  return true;
+}
+function takeGarage() {
+  if (!garageCars.length || car) return false;
+  const g = garageCars.shift();
+  const mesh = makeCar(g.color, g.type);
+  const x = GAR.x + 4.8, z = GAR.z;
+  mesh.position.set(x, 0, z); scene.add(mesh);
+  const o = { mesh, x, z, heading: 0, speed: 0, parked: true };
+  parked.push(o); enterCar(o);
+  saveGame();
+  banner('طلعت العربية من الجراج', '#7ee787', 1500);
+  return true;
+}
+
 function stepCar(dt) {
   const inp = controls.car();
   const arcade = S.handling === 'arcade';
@@ -925,12 +983,12 @@ function loop(now) {
       if (controls.pressed('reload')) startReload();
       if (car) {
         stepCar(dt);
-        if (controls.actionPressed()) exitCar();
+        if (controls.actionPressed()) { if (onGaragePad() && Math.abs(car.speed) < 3) storeGarage(); else exitCar(); }
       } else {
         const f = controls.foot();
         const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
         player.update(dt, f.z * sy - f.x * cy, f.z * cy + f.x * sy, colliders);
-        if (controls.actionPressed()) { const sh = shops.near(player.x, player.z); if (sh) shops.open(sh); else { const c = nearestCar(); if (c) enterCar(c); } }
+        if (controls.actionPressed()) { if (onGaragePad() && garageCars.length) takeGarage(); else { const sh = shops.near(player.x, player.z); if (sh) shops.open(sh); else { const c = nearestCar(); if (c) enterCar(c); } } }
 
         if (cur) { if (controls.fire() && (WEAPONS[cur].auto || !shoot._held)) shoot(); }
         else if (controls.fire() && !shoot._held) punch();
@@ -972,12 +1030,15 @@ function loop(now) {
     const near = !car ? nearestCar() : null;
     const shopNear = !car ? shops.near(player.x, player.z) : null;
     const pr = $('prompt');
-    if (shopNear) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط "ادخل" للمحل' : 'اضغط E تدخل المحل'; } else if (near) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط "اركب"' : 'اضغط E لركوب العربية'; } else pr.style.display = 'none';
+    const onPad = onGaragePad();
+    const padStore = !!car && onPad && Math.abs(car.speed) < 3;
+    const padTake = !car && onPad && garageCars.length > 0;
+    if (padStore) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط الزر الأصفر تخزن العربية' : 'اضغط E تخزن العربية في الجراج'; } else if (padTake) { pr.style.display = 'block'; pr.textContent = (IS_TOUCH ? 'اضغط الزر الأصفر تطلع عربية' : 'اضغط E تطلع عربية') + ' (' + garageCars.length + ')'; } else if (shopNear) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط "ادخل" للمحل' : 'اضغط E تدخل المحل'; } else if (near) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط "اركب"' : 'اضغط E لركوب العربية'; } else pr.style.display = 'none';
     if (surrenderPressed) { surrenderPressed = false; if (stars > 0 && !car && dead <= 0 && copsClose(30)) die('استسلمت للبوليس', '#6fa8ff', 0.15); }
     const canSurrender = stars > 0 && !car && dead <= 0 && copsClose(30);
     const sb = $('surrender');
     if (sb) sb.style.display = canSurrender ? 'block' : 'none';
-    $('btnAction').style.display = (near || car || shopNear) ? 'flex' : 'none';
+    $('btnAction').style.display = (near || car || shopNear || padTake) ? 'flex' : 'none';
     setIcon($('btnAction'), car ? 'exit' : 'enter');
     $('btnBrake').style.display = car ? 'flex' : 'none';
     $('drvL').style.display = car ? 'flex' : 'none'; $('drvR').style.display = car ? 'flex' : 'none'; $('stick').style.display = car ? 'none' : ''; document.body.classList.toggle('driving', !!car); if (!car && controls.arr) controls.arr.u = controls.arr.d = controls.arr.l = controls.arr.r = false;
@@ -1061,6 +1122,8 @@ $('newBtn').addEventListener('click', () => { if (confirm('تمسح التقدم
 // debug/test hooks
 window.__game = {
   get input() { return controls.car(); },
+  get garage() { return { cars: garageCars.slice(), x: GAR.x, z: GAR.z, max: GARAGE_MAX }; },
+  storeGarage, takeGarage, onGaragePad,
   get state() { return { x: car ? car.x : player.x, z: car ? car.z : player.z, inCar: !!car, speed: car ? car.speed : 0, cash: missions.cash, mission: missions.state, frames, hp, stars, weapon: cur, ammo: wState[cur].ammo, camYaw, camPitch, police: police.cars.length, officers: police.officers.length, dead }; },
   enterNearest() { const c = nearestCar(); if (c) enterCar(c); return !!c; },
   teleportToMarker() { const m = missions.markerPos(); if (m) { if (car) { car.x = m.x; car.z = m.z; } else { player.x = m.x; player.z = m.z; } } },

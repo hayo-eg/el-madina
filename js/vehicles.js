@@ -94,10 +94,12 @@ export function makeBike(color) {
   g.userData.steerW = [0];
   g.userData.tails = [tl];
   g.userData.type = 'bike';
+  g.userData.color = color;
   return g;
 }
 
 export function makeCar(color, type) {
+  if (type === 'bike') return makeBike(color);
   type = type || CAR_TYPES[Math.floor(Math.random() * CAR_TYPES.length)];
   if (type === 'taxi') color = '#f2c200';
   const g = new THREE.Group();
@@ -183,6 +185,7 @@ export function makeCar(color, type) {
   }
   g.userData.wheels = wheels;
   g.userData.type = type;
+  g.userData.color = color;
   return g;
 }
 
