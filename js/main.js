@@ -213,7 +213,7 @@ const colliders = city.colliders;
 const controls = new Controls();
 const START = { x: roadCoord(3), z: roadCoord(3) + (CFG.block + CFG.road) / 2 };
 const player = new Player(scene, START.x, START.z);
-const shops = new Shops(scene, colliders, { cash: () => missions.cash, spend: n => { missions.cash -= n; hud.cash(missions.cash); saveGame(); }, banner: (t, c, ms) => banner(t, c, ms), openOverlay: (id, on) => openOverlay(id, on), applyLook: o => { player.rebuild(o); attachGun(); }, weapons: () => ({ list: WEAPONS, owned }), buyWeapon: i => { const w = WEAPONS[i]; if (owned[i]) return true; if (missions.cash < w.price) { banner('الفلوس مش كفاية', '#ff6b6b', 1200); return false; } missions.cash -= w.price; hud.cash(missions.cash); owned[i] = true; saveGame(); banner('اشتريت ' + w.name, '#7ee787', 1300); return true; }, equipWeapon: i => setWeapon(i), weaponMesh: i => { const g = makeWeaponMesh(i); g.traverse(o => { if (o.isMesh) o.visible = true; }); return g; } });
+const shops = new Shops(scene, colliders, { cash: () => missions.cash, spend: n => { missions.cash -= n; hud.cash(missions.cash); saveGame(); }, banner: (t, c, ms) => banner(t, c, ms), openOverlay: (id, on) => openOverlay(id, on), applyLook: o => { player.rebuild(o); attachGun(); }, weapons: () => ({ list: WEAPONS, owned }), buyWeapon: i => { const w = WEAPONS[i]; if (owned[i]) return true; if (missions.cash < w.price) { banner('الفلوس مش كفاية', '#ff6b6b', 1200); return false; } missions.cash -= w.price; hud.cash(missions.cash); owned[i] = true; saveGame(); banner('اشتريت ' + w.name, '#7ee787', 1300); return true; }, equipWeapon: i => setWeapon(i), weaponParts: i => WM[i] || null, weaponMesh: i => { const g = makeWeaponMesh(i); g.traverse(o => { if (o.isMesh) o.visible = true; }); return g; } });
 window.__shops = shops;
 player.heading = 0;
 
@@ -263,23 +263,26 @@ const GAR = { x: roadCoord(3) + 5.4, z: player.z + 3 - 24 };
 const pickups = [];
 function addPickup(i, x, z) {
   const mesh = new THREE.Group();
-  const gun = makeWeaponMesh(i); gun.scale.setScalar(2.4); gun.position.y = 1.0;
+  const gun = makeWeaponMesh(i); gun.scale.setScalar(3.2); gun.position.y = 1.05; gun.rotation.z = -0.3;
   mesh.add(gun);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 3.2, 14, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#ffd166', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  beam.position.y = 1.6; mesh.add(beam);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.98, 22), new THREE.MeshBasicMaterial({ color: '#7ee787', transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
   ring.position.y = 1.0; mesh.add(ring);
   mesh.position.set(x, 0, z); scene.add(mesh);
-  pickups.push({ i, x, z, mesh, ring, gun, taken: false });
+  pickups.push({ i, x, z, mesh, ring, gun, beam, taken: false });
 }
 function updatePickups(dt, t) {
   for (const p of pickups) {
-    if (p.taken) continue;
-    p.mesh.rotation.y += dt * 1.5;
-    p.gun.position.y = 1.0 + Math.sin(t * 2) * 0.12;
-    p.ring.position.y = p.gun.position.y;
+    if (p.taken) { if (p.respawn && t > p.respawn) { p.taken = false; p.mesh.visible = true; } continue; }
+    p.gun.rotation.y += dt * 1.6;
+    p.gun.position.y = 1.05 + Math.sin(t * 2) * 0.1;
+    p.ring.position.y = 1.05 + Math.sin(t * 2) * 0.1;
     p.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
     if (car) continue;
     if (Math.hypot(player.x - p.x, player.z - p.z) < 2.0) {
-      p.taken = true; p.mesh.visible = false;
+      p.taken = true; p.mesh.visible = false; p.respawn = t + 75;
       const w = WEAPONS[p.i];
       owned[p.i] = true; wState[p.i].ammo = w.mag;
       setWeapon(p.i); if (typeof refreshWeaponHud === 'function') refreshWeaponHud();

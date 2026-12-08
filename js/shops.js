@@ -114,6 +114,19 @@ export class Shops {
   }
   close() { if (!this.open_) return; this.open_ = false; this.h.openOverlay('shopOv', false); this.h.applyLook(lookOpts(this.look)); }
 
+  _gunIcon(i) {
+    const parts = (this.h.weaponParts && this.h.weaponParts(i)) || [];
+    if (!parts.length) return '<i style="background:#444"></i>';
+    let zmin = 1e9, zmax = -1e9, ymin = 1e9, ymax = -1e9;
+    for (const [w, h, l, x, y, z] of parts) { zmin = Math.min(zmin, z - l / 2); zmax = Math.max(zmax, z + l / 2); ymin = Math.min(ymin, y - h / 2); ymax = Math.max(ymax, y + h / 2); }
+    const pad = 0.05, W = zmax - zmin + pad * 2, H = ymax - ymin + pad * 2;
+    const cols = ['#9aa3b2', '#b98a55', '#cf9a55', '#e6ebf3', '#7b8290'];
+    const rects = parts.map(([w, h, l, x, y, z, c]) => {
+      const rx = z - l / 2 - (zmin - pad), ry = (ymax + pad) - (y + h / 2);
+      return `<rect x="${rx.toFixed(3)}" y="${ry.toFixed(3)}" width="${l.toFixed(3)}" height="${h.toFixed(3)}" rx="0.012" fill="${cols[c] || '#9aa3b2'}"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}" style="width:56px;height:36px;display:block;margin:0 auto 5px" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+  }
   _items(tab) { return { hair: HAIR, top: TOPS, pants: PANTS, shoe: SHOES, glasses: GLASSES, hat: HATS }[tab] || []; }
   _color(tab, it) {
     if (tab === 'hair') return HAIRCOL[this.sel.hairCol || 0];
@@ -130,7 +143,7 @@ export class Shops {
       W.list.forEach((w, i) => {
         if (!i) return;
         const own = !!W.owned[i], d = document.createElement('div'); d.className = 'si' + (this.wsel === i ? ' sel' : '');
-        d.innerHTML = '<i></i><b></b><small></small>'; d.querySelector('i').style.background = w.melee ? '#c9a46a' : w.quiet ? '#5b6b8a' : '#d9534f';
+        d.innerHTML = this._gunIcon(i) + '<b></b><small></small>';
         d.querySelector('b').textContent = w.name; d.querySelector('small').textContent = own ? 'عندك' : w.price + ' ج';
         d.title = w.desc; d.onclick = () => { me.wsel = i; me._render(); me._setPreview(); };
         grid.appendChild(d);
