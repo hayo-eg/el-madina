@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CFG, clamp, fwd, roadCoord, span, collideCircleAABBs, angleLerp } from './config.js';
 import { buildCity, drawMinimapBase } from './world.js';
 import { Player } from './player.js';
-import { TrafficCar, makeParked, makeCar } from './vehicles.js';
+import { TrafficCar, makeParked, makeCar, makeBike } from './vehicles.js';
 import { Controls } from './controls.js';
 import { Missions } from './missions.js';
 import { makeSky, makeEnvMap, HORIZON } from './sky.js';
@@ -228,6 +228,12 @@ parked = parked.filter(c => {
   mesh.position.set(sx, 0, sz);
   scene.add(mesh);
   parked.push({ mesh, x: sx, z: sz, heading: 0, speed: 0, parked: true });
+  const bikes = [[sx + 2.4, sz + 4, '#e74c3c'], [sx - 2.4, sz + 5.5, '#2ecc71'], [sx + 2.4, sz + 7.5, '#3498db']];
+  for (const [px, pz, col] of bikes) {
+    const bm = makeBike(col);
+    bm.position.set(px, 0, pz); bm.rotation.y = 0; scene.add(bm);
+    parked.push({ mesh: bm, x: px, z: pz, heading: 0, speed: 0, parked: true });
+  }
 }
 
 let traffic = [];
@@ -577,7 +583,7 @@ function enterCar(c) {
   if (ti >= 0) { traffic.splice(ti, 1); traffic.push(spawnTraffic(ti)); }
   const pi = parked.indexOf(c);
   if (pi >= 0) parked.splice(pi, 1);
-  car = { mesh: c.mesh, x: c.x, z: c.z, heading: c.heading, speed: 0, steer: 0, vx: 0, vz: 0 };
+  car = { mesh: c.mesh, x: c.x, z: c.z, heading: c.heading, speed: 0, steer: 0, vx: 0, vz: 0, bike: c.mesh.userData.type === 'bike' };
   player.setVisible(false);
   camOff = 0; camYaw = car.heading; setWeapon(cur);
 }
@@ -597,31 +603,33 @@ function exitCar() {
 function stepCar(dt) {
   const inp = controls.car();
   const arcade = S.handling === 'arcade';
+  const bike = !!car.bike;
+  const ACC = CFG.carAccel * (bike ? 1.9 : 1), BRK = CFG.carBrake * (bike ? 1.25 : 1), VMAX = CFG.carMax * (bike ? 1.18 : 1);
   const f = fwd(car.heading), rx = f.z, rz = -f.x;
   let vl = car.vx * f.x + car.vz * f.z;
   let vt = car.vx * rx + car.vz * rz;
   // longitudinal
   if (inp.brake) {
-    const d = CFG.carBrake * (arcade ? 1 : 0.85) * dt;
+    const d = BRK * (arcade ? 1 : 0.85) * dt;
     vl = Math.abs(vl) <= d ? 0 : vl - Math.sign(vl) * d;
   } else if (inp.throttle > 0.05) {
-    const pw = arcade ? 1.15 : Math.max(0.12, 1 - Math.max(0, vl) / (CFG.carMax * 1.06));
-    vl += (vl < 0 ? CFG.carBrake : CFG.carAccel * 1.25 * pw) * inp.throttle * dt;
+    const pw = arcade ? 1.15 : Math.max(0.12, 1 - Math.max(0, vl) / (VMAX * 1.06));
+    vl += (vl < 0 ? BRK : ACC * 1.25 * pw) * inp.throttle * dt;
   } else if (inp.throttle < -0.05) {
-    vl += (vl > 0 ? -CFG.carBrake * 0.9 : -CFG.carAccel * 0.55) * -inp.throttle * dt;
+    vl += (vl > 0 ? -BRK * 0.9 : -ACC * 0.55) * -inp.throttle * dt;
   } else {
     const d = (arcade ? 3.3 : 2.2 + Math.abs(vl) * 0.04) * dt;
     vl = Math.abs(vl) <= d ? 0 : vl - Math.sign(vl) * d;
   }
-  vl = clamp(vl, -CFG.carRevMax, CFG.carMax);
+  vl = clamp(vl, -CFG.carRevMax, VMAX);
   // steering (speed sensitive in realistic mode)
-  const sm = CFG.steerMax * S.steer * (arcade ? 1 / (1 + Math.abs(vl) / 55) : 1 / (1 + Math.abs(vl) / 20));
+  const sm = CFG.steerMax * S.steer * (bike ? 1.3 : 1) * (arcade ? 1 / (1 + Math.abs(vl) / 55) : 1 / (1 + Math.abs(vl) / 20));
   const target = clamp(inp.steer, -1, 1) * Math.min(sm, 0.8);
   car.steer += clamp(target - car.steer, -(arcade ? 4.5 : 3.2) * dt, (arcade ? 4.5 : 3.2) * dt);
   const grip = clamp(Math.abs(vl) / 5, 0, 1);
   car.heading += (vl / CFG.wheelBase) * Math.tan(car.steer) * dt * grip * (arcade ? 1.15 : 1);
   // lateral grip: handbrake lets the rear slide
-  const k = inp.hand ? 1.1 : (arcade ? 11 : 6.5);
+  const k = inp.hand ? 1.1 : (bike ? 9 : (arcade ? 11 : 6.5));
   vt *= Math.exp(-k * dt);
   if (inp.hand) vl *= Math.exp(-0.35 * dt);
   const f2 = fwd(car.heading), r2x = f2.z, r2z = -f2.x;
@@ -635,9 +643,9 @@ function stepCar(dt) {
   car.x += car.vx * dt; car.z += car.vz * dt;
 
   let hit = false;
-  for (const off of [1.3, -1.3]) {
+  for (const off of (bike ? [0.75, -0.75] : [1.3, -1.3])) {
     const px = car.x + f2.x * off, pz = car.z + f2.z * off;
-    const c = collideCircleAABBs(px, pz, 1.2, colliders);
+    const c = collideCircleAABBs(px, pz, bike ? 0.8 : 1.2, colliders);
     if (c.hit) { car.x += c.x - px; car.z += c.z - pz; hit = true; }
   }
   for (const o of parked.concat(traffic)) {
@@ -662,10 +670,9 @@ function stepCar(dt) {
   car.mesh.position.set(car.x, 0, car.z);
   car.mesh.rotation.y = car.heading;
   // body roll in corners
-  car.mesh.rotation.z += ((-car.steer * clamp(nl / 40, 0, 1) * 0.06) - car.mesh.rotation.z) * Math.min(1, dt * 6);
-  for (const w of car.mesh.userData.wheels) w.rotation.x += nl * dt / 0.42;
-  car.mesh.userData.wheels[0].rotation.y = car.steer;
-  car.mesh.userData.wheels[1].rotation.y = car.steer;
+  car.mesh.rotation.z += ((-car.steer * clamp(nl / 40, 0, 1) * (bike ? 0.5 : 0.06)) - car.mesh.rotation.z) * Math.min(1, dt * (bike ? 9 : 6));
+  for (const w of car.mesh.userData.wheels) w.rotation.x += nl * dt / (bike ? 0.34 : 0.42);
+  for (const wi of (car.mesh.userData.steerW || [0, 1])) car.mesh.userData.wheels[wi].rotation.y = car.steer;
   if (controls.resetPressed()) { car.vx = car.vz = car.speed = 0; }
 }
 
@@ -1053,6 +1060,7 @@ $('newBtn').addEventListener('click', () => { if (confirm('تمسح التقدم
 
 // debug/test hooks
 window.__game = {
+  get input() { return controls.car(); },
   get state() { return { x: car ? car.x : player.x, z: car ? car.z : player.z, inCar: !!car, speed: car ? car.speed : 0, cash: missions.cash, mission: missions.state, frames, hp, stars, weapon: cur, ammo: wState[cur].ammo, camYaw, camPitch, police: police.cars.length, officers: police.officers.length, dead }; },
   enterNearest() { const c = nearestCar(); if (c) enterCar(c); return !!c; },
   teleportToMarker() { const m = missions.markerPos(); if (m) { if (car) { car.x = m.x; car.z = m.z; } else { player.x = m.x; player.z = m.z; } } },

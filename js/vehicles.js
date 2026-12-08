@@ -43,6 +43,60 @@ const PROFILES = {
     cab: [[0.9, 0.78], [0.25, 1.25], [-0.9, 1.25], [-1.4, 0.86]], roof: [[0.2, 1.23], [-0.9, 1.23], [-0.92, 1.3], [0.15, 1.3]], cw: 1.7, bodyL: 2.31, ly: 0.58, wr: 0.38, wz: 1.4 },
 };
 
+// A low-poly motorcycle with a seated rider (two wheels, no cabin)
+export function makeBike(color) {
+  const g = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.5, envMapIntensity: 1.1 });
+  const dark = mat('d', '#14181f');
+  const rim = mat('r', '#d5d9e0', { roughness: 0.25, metalness: 0.95 });
+  const chrome = mat('ch', '#9aa3ad', { roughness: 0.2, metalness: 0.95 });
+  const jacket = mat('jk', '#1f2937');
+  const skin = mat('sk', '#c98d63');
+  const hlM = new THREE.MeshBasicMaterial({ color: '#fff6c9' });
+  const addG = (geo, m, x, y, z, rx, ry, rz) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.set(rx || 0, ry || 0, rz || 0); me.castShadow = true; g.add(me); return me; };
+  const bx = (w, h, d, x, y, z, m, rx, ry, rz) => addG(new THREE.BoxGeometry(w, h, d), m, x, y, z, rx, ry, rz);
+  const wr = 0.34, ww = 0.14;
+  const tg = new THREE.CylinderGeometry(wr, wr, ww, 16); tg.rotateZ(Math.PI / 2);
+  const rg = new THREE.CylinderGeometry(wr * 0.55, wr * 0.55, ww + 0.02, 12); rg.rotateZ(Math.PI / 2);
+  const sp = new THREE.BoxGeometry(0.03, wr * 1.1, 0.04);
+  const wheels = [];
+  for (const z of [0.72, -0.72]) {
+    const w = new THREE.Group();
+    w.add(new THREE.Mesh(tg, dark)); w.add(new THREE.Mesh(rg, rim));
+    for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(sp, rim); s.rotation.x = i * Math.PI / 3; w.add(s); }
+    w.position.set(0, wr, z); g.add(w); wheels.push(w);
+  }
+  bx(0.16, 0.16, 1.5, 0, 0.62, 0, dark);                 // spine
+  bx(0.3, 0.34, 0.5, 0, 0.78, 0.18, body);                // tank
+  bx(0.28, 0.1, 0.72, 0, 0.86, -0.42, dark);              // seat
+  bx(0.24, 0.12, 0.28, 0, 0.94, -0.82, body);             // tail
+  bx(0.06, 0.62, 0.06, -0.1, 0.72, 0.62, chrome, 0.22, 0, 0);
+  bx(0.06, 0.62, 0.06, 0.1, 0.72, 0.62, chrome, 0.22, 0, 0);
+  bx(0.62, 0.05, 0.05, 0, 1.06, 0.6, dark);               // handlebar
+  bx(0.1, 0.1, 0.06, -0.3, 1.14, 0.58, dark); bx(0.1, 0.1, 0.06, 0.3, 1.14, 0.58, dark);
+  addG(new THREE.BoxGeometry(0.18, 0.14, 0.1), hlM, 0, 0.96, 0.8);
+  const tl = addG(new THREE.BoxGeometry(0.16, 0.09, 0.06), new THREE.MeshBasicMaterial({ color: '#8a1111' }), 0, 0.92, -0.97);
+  bx(0.2, 0.06, 0.5, 0, 0.72, 0.74, body);                // mudguards
+  bx(0.2, 0.06, 0.4, 0, 0.7, -0.8, body);
+  const ex = new THREE.CylinderGeometry(0.055, 0.055, 0.9, 10); ex.rotateX(Math.PI / 2);
+  addG(ex, chrome, 0.17, 0.42, -0.35);
+  // rider
+  bx(0.42, 0.52, 0.28, 0, 1.16, -0.16, jacket, 0.28, 0, 0);
+  bx(0.14, 0.5, 0.16, -0.17, 0.78, -0.02, jacket, -0.5, 0, 0);
+  bx(0.14, 0.5, 0.16, 0.17, 0.78, -0.02, jacket, -0.5, 0, 0);
+  bx(0.12, 0.42, 0.12, -0.14, 0.42, 0.22, dark, 0.35, 0, 0);
+  bx(0.12, 0.42, 0.12, 0.14, 0.42, 0.22, dark, 0.35, 0, 0);
+  bx(0.1, 0.42, 0.1, -0.26, 1.18, 0.26, jacket, 1.0, 0, 0.15);
+  bx(0.1, 0.42, 0.1, 0.26, 1.18, 0.26, jacket, 1.0, 0, -0.15);
+  addG(new THREE.SphereGeometry(0.15, 12, 10), skin, 0, 1.5, 0.04);
+  addG(new THREE.SphereGeometry(0.17, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), body, 0, 1.5, 0.04);
+  g.userData.wheels = wheels;
+  g.userData.steerW = [0];
+  g.userData.tails = [tl];
+  g.userData.type = 'bike';
+  return g;
+}
+
 export function makeCar(color, type) {
   type = type || CAR_TYPES[Math.floor(Math.random() * CAR_TYPES.length)];
   if (type === 'taxi') color = '#f2c200';
