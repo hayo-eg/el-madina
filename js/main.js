@@ -266,7 +266,7 @@ function addPickup(i, x, z) {
   const gun = makeWeaponMesh(i); gun.scale.setScalar(2.4); gun.position.y = 1.0;
   mesh.add(gun);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.98, 22), new THREE.MeshBasicMaterial({ color: '#7ee787', transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; mesh.add(ring);
+  ring.position.y = 1.0; mesh.add(ring);
   mesh.position.set(x, 0, z); scene.add(mesh);
   pickups.push({ i, x, z, mesh, ring, gun, taken: false });
 }
@@ -275,6 +275,7 @@ function updatePickups(dt, t) {
     if (p.taken) continue;
     p.mesh.rotation.y += dt * 1.5;
     p.gun.position.y = 1.0 + Math.sin(t * 2) * 0.12;
+    p.ring.position.y = p.gun.position.y;
     p.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
     if (car) continue;
     if (Math.hypot(player.x - p.x, player.z - p.z) < 2.0) {
