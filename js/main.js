@@ -855,6 +855,9 @@ function resolveCars() {
 }
 
 // ---------- Camera (free orbit) ----------
+const occRay = new THREE.Raycaster();
+const occFrom = new THREE.Vector3(), occDir = new THREE.Vector3();
+let camPull = 1;
 function updateCamera(dt) {
   const L = controls.look();
   if (!paused) {
@@ -879,7 +882,24 @@ function updateCamera(dt) {
   const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
   const fy = car ? 1.3 : 1.35;
   const wantY = Math.max(0.9, fy + sp * dist) + camKick * 12;
-  camera.position.set(focus.x - Math.sin(camYaw) * cp * dist, wantY, focus.z - Math.cos(camYaw) * cp * dist);
+  const wx = focus.x - Math.sin(camYaw) * cp * dist, wz = focus.z - Math.cos(camYaw) * cp * dist;
+  // keep tree canopies out of the lens: pull the camera in when foliage sits between it and the player
+  let frac = 1;
+  if (city.leafMesh && !story.cineActive) {
+    occFrom.set(focus.x, fy + 0.35, focus.z);
+    occDir.set(wx - occFrom.x, wantY - occFrom.y, wz - occFrom.z);
+    const len = occDir.length() || 1; occDir.divideScalar(len);
+    occRay.set(occFrom, occDir); occRay.far = len;
+    const hit = occRay.intersectObject(city.leafMesh, false);
+    if (hit.length) frac = clamp((hit[0].distance - 0.55) / len, 0.34, 1);
+    camPull += (frac - camPull) * (1 - Math.exp(-(frac < camPull ? 26 : 5) * dt));
+  } else camPull = 1;
+  if (camPull < 0.995) {
+    const kk = Math.hypot(wx - focus.x, wantY - fy, wz - focus.z) * camPull;
+    camera.position.set(occFrom.x + occDir.x * kk, Math.max(0.85, occFrom.y + occDir.y * kk), occFrom.z + occDir.z * kk);
+  } else {
+    camera.position.set(wx, wantY, wz);
+  }
   const ahead = car ? 4 : 2.5;
   camera.lookAt(focus.x + Math.sin(camYaw) * ahead, fy - (car ? 0.2 : 0.55), focus.z + Math.cos(camYaw) * ahead);
   if (story.cineActive) story._shot(story.cine.b || story.cine.def.beats[0], story.cine.b ? story.cine.t / story.cine.dur : 0);
@@ -996,6 +1016,8 @@ function renderMenu() {
     card('أحسن رصيد ركاب', String(missions.best || 0), null);
     card('الأسلحة', WEAPONS.map((w, i) => i && owned[i] ? w.name : '').filter(Boolean).join(' · ') || 'مفيش', null);
   }
+  const pn = document.querySelector('#menu .panel');
+  if (pn) requestAnimationFrame(() => pn.classList.toggle('more', pn.scrollHeight > pn.clientHeight + 2));
 }
 document.querySelectorAll('#menu .tab').forEach(b => b.addEventListener('click', () => { menuTab = b.dataset.t; renderMenu(); }));
 $('btnMenu').addEventListener('click', () => { if (started) { renderMenu(); openOverlay('menu', true); } });

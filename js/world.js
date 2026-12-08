@@ -180,7 +180,7 @@ export function buildCity(scene) {
   const walkMesh = new THREE.Mesh(mergeGeometries(walkGeos), walkMat); walkMesh.receiveShadow = true; scene.add(walkMesh);
 
   // buildings, parks, landmarks, street furniture (see buildings.js)
-  const { emptyBlocks } = buildDistrict(scene, colliders);
+  const { emptyBlocks, leafMesh } = buildDistrict(scene, colliders);
 
   // street lights at intersection corners
   const poleGeos = [], headGeos = [];
@@ -197,7 +197,7 @@ export function buildCity(scene) {
   scene.add(new THREE.Mesh(mergeGeometries(poleGeos), new THREE.MeshLambertMaterial({ color: '#5b6470' })));
   scene.add(new THREE.Mesh(mergeGeometries(headGeos), new THREE.MeshBasicMaterial({ color: '#ffd0f0' })));
 
-  return { colliders, emptyBlocks, size: S, update: updateSea };
+  return { colliders, emptyBlocks, leafMesh, size: S, update: updateSea };
 }
 
 // deterministic pseudo-random

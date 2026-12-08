@@ -249,7 +249,7 @@ export function buildDistrict(scene, colliders, seed = 7) {
   add(strip(roofG), lam('#8f8c85'), true); add(strip(tankG), lam('#506070')); add(strip(slabG), lam('#b3ada0')); add(strip(metalG), lam('#69737d'));
   add(strip(glassG), new THREE.MeshStandardMaterial({ color: '#7fb6d4', roughness: 0.2, metalness: 0.4, emissive: '#10304a' }));
   add(strip(domeG), lam('#3aa889')); add(strip(goldG), new THREE.MeshLambertMaterial({ color: '#e5b94a', emissive: '#4a3508' }));
-  add(strip(treeTrunk), lam('#6b4a2c')); add(strip(treeLeaf), lam('#3e8f3f'), true);
+  add(strip(treeTrunk), lam('#6b4a2c')); const leafMesh = add(strip(treeLeaf), lam('#3e8f3f'), true);
   add(strip(grassG), lam('#5f9a48')); add(strip(pathG), lam('#cdbf9f')); add(strip(benchG), lam('#6a4a30'));
   add(strip(waterG), new THREE.MeshLambertMaterial({ color: '#58c8e8', emissive: '#103c58' })); add(strip(stoneG), lam('#cfc8ba'));
 
@@ -275,5 +275,5 @@ export function buildDistrict(scene, colliders, seed = 7) {
   add(strip(bins), lam('#3f6b4f')); add(strip(hydr), lam('#c0392b')); add(strip(bol), lam('#e8e1d0')); add(strip(tl), lam('#4b5159'));
   add(strip(sg2), new THREE.MeshBasicMaterial({ color: '#2b2f36' }));
   add(strip(lamps), new THREE.MeshBasicMaterial({ color: '#3dff7a' }));
-  return { emptyBlocks };
+  return { emptyBlocks, leafMesh };
 }
