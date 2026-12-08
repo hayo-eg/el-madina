@@ -213,7 +213,7 @@ const colliders = city.colliders;
 const controls = new Controls();
 const START = { x: roadCoord(3), z: roadCoord(3) + (CFG.block + CFG.road) / 2 };
 const player = new Player(scene, START.x, START.z);
-const shops = new Shops(scene, colliders, { cash: () => missions.cash, spend: n => { missions.cash -= n; hud.cash(missions.cash); saveGame(); }, banner: (t, c, ms) => banner(t, c, ms), openOverlay: (id, on) => openOverlay(id, on), applyLook: o => { player.rebuild(o); attachGun(); }, weapons: () => ({ list: WEAPONS, owned }), buyWeapon: i => { const w = WEAPONS[i]; if (owned[i]) return true; if (missions.cash < w.price) { banner('الفلوس مش كفاية', '#ff6b6b', 1200); return false; } missions.cash -= w.price; hud.cash(missions.cash); owned[i] = true; saveGame(); banner('اشتريت ' + w.name, '#7ee787', 1300); return true; }, equipWeapon: i => setWeapon(i) });
+const shops = new Shops(scene, colliders, { cash: () => missions.cash, spend: n => { missions.cash -= n; hud.cash(missions.cash); saveGame(); }, banner: (t, c, ms) => banner(t, c, ms), openOverlay: (id, on) => openOverlay(id, on), applyLook: o => { player.rebuild(o); attachGun(); }, weapons: () => ({ list: WEAPONS, owned }), buyWeapon: i => { const w = WEAPONS[i]; if (owned[i]) return true; if (missions.cash < w.price) { banner('الفلوس مش كفاية', '#ff6b6b', 1200); return false; } missions.cash -= w.price; hud.cash(missions.cash); owned[i] = true; saveGame(); banner('اشتريت ' + w.name, '#7ee787', 1300); return true; }, equipWeapon: i => setWeapon(i), weaponMesh: i => { const g = makeWeaponMesh(i); g.traverse(o => { if (o.isMesh) o.visible = true; }); return g; } });
 window.__shops = shops;
 player.heading = 0;
 
@@ -257,6 +257,36 @@ const GAR = { x: roadCoord(3) + 5.4, z: player.z + 3 - 24 };
   panel2.position.set(-3.2, 2.85, -4.28); pad.add(panel2);
   pad.position.set(GAR.x, 0, GAR.z);
   scene.add(pad);
+}
+
+// ---------- weapon pickups ----------
+const pickups = [];
+function addPickup(i, x, z) {
+  const mesh = new THREE.Group();
+  const gun = makeWeaponMesh(i); gun.scale.setScalar(2.4); gun.position.y = 1.0;
+  mesh.add(gun);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.98, 22), new THREE.MeshBasicMaterial({ color: '#7ee787', transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; mesh.add(ring);
+  mesh.position.set(x, 0, z); scene.add(mesh);
+  pickups.push({ i, x, z, mesh, ring, taken: false });
+}
+function updatePickups(dt, t) {
+  for (const p of pickups) {
+    if (p.taken) continue;
+    p.mesh.rotation.y += dt * 1.5;
+    p.mesh.position.y = Math.sin(t * 2) * 0.12;
+    p.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06);
+    if (car) continue;
+    if (Math.hypot(player.x - p.x, player.z - p.z) < 2.0) {
+      p.taken = true; p.mesh.visible = false;
+      const w = WEAPONS[p.i];
+      owned[p.i] = true; wState[p.i].ammo = w.mag;
+      setWeapon(p.i); if (typeof refreshWeaponHud === 'function') refreshWeaponHud();
+      saveGame();
+      banner('لقيت ' + w.name + '!', '#7ee787', 1700);
+      try { audio.pickup(); } catch (e) {}
+    }
+  }
 }
 
 let traffic = [];
@@ -389,19 +419,28 @@ const WCOL = ['#23262b', '#6b4a2b', '#8a5a2b', '#c9ced6', '#3b3f46'];
 while (saved.owned && saved.owned.length < WEAPONS.length) saved.owned.push(false);
 const wState = WEAPONS.map(w => ({ ammo: w.mag, reload: 0 }));
 let cur = 0, fireCool = 0, aimT = 0, aimYaw = 0;
+const WMATS = WCOL.map(c => new THREE.MeshLambertMaterial({ color: c }));
+function makeWeaponMesh(i) {
+  const g = new THREE.Group();
+  for (const [bw, bh, bl, x, y, z, c] of WM[i]) { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bl), WMATS[c]); m.position.set(x, y, z); g.add(m); }
+  g.position.z = -(GRIP[i] || 0); const hold = new THREE.Group(); hold.add(g);
+  return hold;
+}
 const gunGroup = new THREE.Group();
 {
-  const mats = WCOL.map(c => new THREE.MeshLambertMaterial({ color: c }));
   WEAPONS.forEach((w, i) => {
     if (!i) return;
-    let g = new THREE.Group();
-    for (const [bw, bh, bl, x, y, z, c] of WM[i]) { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bl), mats[c]); m.position.set(x, y, z); g.add(m); }
-    g.position.z = -(GRIP[i] || 0); const hold = new THREE.Group(); hold.add(g); g = hold;
+    const g = makeWeaponMesh(i);
     g.visible = false; gunGroup.add(g); gunGroup.userData[i] = g;
   });
   gunGroup.position.set(0.26, 1.18, 0.28);
   player.mesh.add(gunGroup);
 }
+// weapon pickups in the world (built after the weapon meshes exist)
+addPickup(6, player.x + 3.5, player.z + 12);
+addPickup(3, GAR.x + 2.6, GAR.z + 8);
+addPickup(7, player.x - 9, player.z + 17);
+
 function attachGun() {
   const m = player.mesh, u = m.userData;
   if (u.imported && u.handR) { // glued to the right hand bone, counter-scaled so size is in meters
@@ -1006,6 +1045,7 @@ function loop(now) {
     for (const n of npcs.list) if (n.crime) { n.crime = false; wantStars(Math.max(stars, 1)); }
     for (const t of traffic) t.update(dt, traffic, P.x, P.z, car);
     if (story.active && !story.paused) { missions.marker.visible = false; } else if (jobs.active) { missions.marker.visible = false; jobs.update(dt, P); } else missions.update(dt, P.x, P.z, !!car);
+    updatePickups(dt, gameT);
 
     // police
     const out = police.update(dt, P, stars, S.police);
@@ -1123,7 +1163,7 @@ $('newBtn').addEventListener('click', () => { if (confirm('تمسح التقدم
 window.__game = {
   get input() { return controls.car(); },
   get garage() { return { cars: garageCars.slice(), x: GAR.x, z: GAR.z, max: GARAGE_MAX }; },
-  storeGarage, takeGarage, onGaragePad,
+  storeGarage, takeGarage, onGaragePad, pickups,
   get state() { return { x: car ? car.x : player.x, z: car ? car.z : player.z, inCar: !!car, speed: car ? car.speed : 0, cash: missions.cash, mission: missions.state, frames, hp, stars, weapon: cur, ammo: wState[cur].ammo, camYaw, camPitch, police: police.cars.length, officers: police.officers.length, dead }; },
   enterNearest() { const c = nearestCar(); if (c) enterCar(c); return !!c; },
   teleportToMarker() { const m = missions.markerPos(); if (m) { if (car) { car.x = m.x; car.z = m.z; } else { player.x = m.x; player.z = m.z; } } },

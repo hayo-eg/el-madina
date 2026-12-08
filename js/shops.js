@@ -94,6 +94,15 @@ export class Shops {
   }
   _setPreview() {
     if (this.pvp) this.pvScene.remove(this.pvp);
+    if (this.def.id === 'weapons') {
+      const i = this.wsel === undefined ? 2 : this.wsel;
+      const g = this.h.weaponMesh ? this.h.weaponMesh(i) : null;
+      if (g) {
+        g.position.set(0, 1.12, 0); g.rotation.set(0, -1.35, 0); g.scale.setScalar(1.45);
+        g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.offsetHSL(0, 0, 0.28); } });
+        this.pvScene.add(g); this.pvp = g; this.spin = 1; return;
+      }
+    }
     const o = Object.assign({ role: 'hero' }, lookOpts(this.sel)); const p = makePerson(o);
     const U = p.userData; p.userData._still = true; this.pvp = p; this.pvScene.add(p); p.rotation.y = 0.5;
   }
@@ -123,7 +132,7 @@ export class Shops {
         const own = !!W.owned[i], d = document.createElement('div'); d.className = 'si' + (this.wsel === i ? ' sel' : '');
         d.innerHTML = '<i></i><b></b><small></small>'; d.querySelector('i').style.background = w.melee ? '#c9a46a' : w.quiet ? '#5b6b8a' : '#d9534f';
         d.querySelector('b').textContent = w.name; d.querySelector('small').textContent = own ? 'عندك' : w.price + ' ج';
-        d.title = w.desc; d.onclick = () => { me.wsel = i; me._render(); };
+        d.title = w.desc; d.onclick = () => { me.wsel = i; me._render(); me._setPreview(); };
         grid.appendChild(d);
       });
       const w = W.list[this.wsel], own = !!W.owned[this.wsel], buy = this.ov.querySelector('#shBuy');
@@ -166,6 +175,7 @@ export class Shops {
     if (this.spin) this.pvp.rotation.y += dt * 0.5;
     const c = this.pvCam; c.aspect = r.width / r.height; c.position.set(0, 1.0, 4.4); c.lookAt(0, 0.95, 0); c.updateProjectionMatrix();
     const key = this.tab; // focus the head for hair/glasses/hats
+    if (this.def.id === 'weapons') { c.position.set(0, 1.34, 3.0); c.lookAt(0, 1.12, 0); c.updateProjectionMatrix(); }
     if (key === 'hair' || key === 'glasses' || key === 'hat') { c.position.set(0, 1.74, 1.45); c.lookAt(0, 1.72, 0); }
     else if (key === 'shoe') { c.position.set(0, 0.45, 3.0); c.lookAt(0, 0.4, 0); }
     const U = this.pvp.userData; if (U.mixer) { U.mixer.update(dt); }
