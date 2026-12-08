@@ -14,6 +14,7 @@ export const JOB_DEFS = [
   { id: 'steal', title: 'سرقة عربية مطلوبة', desc: 'اسرق العربية الحمرا الفخمة وودّيها للجراج. بوليس هيطاردك.', reward: 1000 },
   { id: 'race', title: 'سباق الشوارع', desc: '٥ نقط في المدينة. ابدأ من العلامة ووصل كل نقطة قبل الوقت يخلص. خلص بسرعة وخد زيادة.', reward: 1500 },
   { id: 'heist', title: 'سرقة البنك', desc: 'روح للبنك، افتح الخزنة، واهرب من البوليس. أخطر مهمة وأكبر مكافأة.', reward: 2500 },
+  { id: 'escape', title: 'تحدي الهروب', desc: '٦٠ ثانية والبوليس وراك. استحمل لحد ما الوقت يخلص وخد الفلوس.', reward: 1200 },
 ];
 
 export class Jobs {
@@ -56,6 +57,11 @@ export class Jobs {
       a.bank = farPoint(P, 60); a.stage = 0; a.max = 1; a.timer = 0; a.hold = 0;
       this._mk(a.bank, '#f59e0b');
       this.hud.mission('روح للبنك واقف على العلامة', def.title);
+    } else if (id === 'escape') {
+      a.stage = 0; a.max = 1; a.timer = 0; a.left = 60;
+      this.marker.visible = false; this.pt = { x: P.x, z: P.z };
+      this.hud.mission('استحمل ٦٠ ثانية والبوليس وراك', def.title);
+      this.ctx.wantStars(3);
     }
     this.ctx.banner('مهمة: ' + def.title, '#ffd166', 2200);
     return true;
@@ -149,6 +155,10 @@ export class Jobs {
       } else if (a.stage === 2) {
         if (this.ctx.stars() === 0) this.complete();
       }
+    } else if (a.id === 'escape') {
+      a.left -= dt;
+      this.hud.timer(Math.max(0, a.left / 60));
+      if (a.left <= 0) this.complete();
     }
   }
 }

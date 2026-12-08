@@ -544,6 +544,10 @@ function die(text, color, pct) {
   const lost = Math.floor(missions.cash * pct);
   missions.cash -= lost; hud.cash(missions.cash);
 }
+function copsClose(r) {
+  return police.officers.some(o => o.hp > 0 && Math.hypot(o.x - player.x, o.z - player.z) < r)
+      || police.cars.some(c => c.hp > 0 && Math.hypot(c.x - player.x, c.z - player.z) < r);
+}
 function respawn() {
   jobs.cancel('فشلت المهمة');
   police.clear(); stars = 0; evade = 0; bust = 0; refreshStars();
@@ -812,6 +816,8 @@ function openOverlay(id, on) {
   paused = $('settings').style.display === 'flex' || $('pauseMap').style.display === 'flex' || $('menu').style.display === 'flex' || $('shopOv').style.display === 'flex' || story.cineActive;
   if (on && id === 'pauseMap') { const i = radarInfo(); i.heading = car ? car.heading : player.heading; radar.drawPause(i, gameT); }
 }
+let surrenderPressed = false;
+$('surrender').addEventListener('pointerdown', e => { e.preventDefault(); surrenderPressed = true; });
 $('btnGear').addEventListener('click', () => openOverlay('settings', true));
 $('setClose').addEventListener('click', () => openOverlay('settings', false));
 $('pmClose').addEventListener('click', () => openOverlay('pauseMap', false));
@@ -918,6 +924,7 @@ function loop(now) {
         const sy = Math.sin(camYaw), cy = Math.cos(camYaw);
         player.update(dt, f.z * sy - f.x * cy, f.z * cy + f.x * sy, colliders);
         if (controls.actionPressed()) { const sh = shops.near(player.x, player.z); if (sh) shops.open(sh); else { const c = nearestCar(); if (c) enterCar(c); } }
+
         if (cur) { if (controls.fire() && (WEAPONS[cur].auto || !shoot._held)) shoot(); }
         else if (controls.fire() && !shoot._held) punch();
         shoot._held = controls.fire();
@@ -959,6 +966,10 @@ function loop(now) {
     const shopNear = !car ? shops.near(player.x, player.z) : null;
     const pr = $('prompt');
     if (shopNear) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط "ادخل" للمحل' : 'اضغط E تدخل المحل'; } else if (near) { pr.style.display = 'block'; pr.textContent = IS_TOUCH ? 'اضغط "اركب"' : 'اضغط E لركوب العربية'; } else pr.style.display = 'none';
+    if (surrenderPressed) { surrenderPressed = false; if (stars > 0 && !car && dead <= 0 && copsClose(30)) die('استسلمت للبوليس', '#6fa8ff', 0.15); }
+    const canSurrender = stars > 0 && !car && dead <= 0 && copsClose(30);
+    const sb = $('surrender');
+    if (sb) sb.style.display = canSurrender ? 'block' : 'none';
     $('btnAction').style.display = (near || car || shopNear) ? 'flex' : 'none';
     setIcon($('btnAction'), car ? 'exit' : 'enter');
     $('btnBrake').style.display = car ? 'flex' : 'none';
