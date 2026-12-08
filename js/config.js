@@ -27,6 +27,8 @@ export function roadCoord(i) { return -span() / 2 + CFG.road / 2 + i * (CFG.bloc
 export function blockCoord(k) { return roadCoord(k) + CFG.road / 2 + CFG.block / 2; }
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// the koshary cart / chapter-one start spot: the city keeps trees clear around it
+export const STALL = { x: -13, z: -4 };
 export const lerp = (a, b, t) => a + (b - a) * t;
 export function angleLerp(a, b, t) {
   let d = b - a;

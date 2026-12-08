@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { blockCoord, clamp } from './config.js';
+import { blockCoord, clamp, STALL } from './config.js';
 import { makePerson, animateWalk } from './npc.js';
 import { S } from './settings.js';
 
 // ---------------------------------------------------------------- places
 const R = 23.5;
 const sw = (k, l, side, t = 0) => { const cx = blockCoord(k), cz = blockCoord(l); return side === 0 ? { x: cx + R, z: cz + t } : side === 1 ? { x: cx - R, z: cz + t } : side === 2 ? { x: cx + t, z: cz + R } : { x: cx + t, z: cz - R }; };
-const STALL = { x: -13, z: -4 };
 const D1 = sw(2, 2, 0, 8), D2 = sw(4, 2, 1, -8), D3 = sw(3, 4, 3, 12);
 const GARAGE = sw(5, 4, 1, -6), HALA_P = sw(0, 5, 0, 0), SAFE = sw(1, 4, 0, 0);
 const TOWER_DOOR = { x: 24, z: -14 }, VAULT = { x: 14, z: -3 };
@@ -33,12 +32,9 @@ const B = (who, text, o = {}) => Object.assign({ who, text }, o);
 const CUTS = {
   A: { actors: [['yassin', STALL.x - 2.2, STALL.z + 1.4, 'saber'], ['saber', STALL.x + 0.6, STALL.z + 0.2, 'yassin']], beats: [
     B('saber', 'صباح الخير يا ياسين. صاحي بدري ليه النهاردة؟', { cam: 'wide' }),
-    B('yassin', 'مفيش نوم يا عمّ صابر. وشّك مش مظبوط. فيه إيه؟'),
-    B('saber', 'الحاج فتحي بعت رجالته إمبارح. عايز الدين كله، خمسين ألف جنيه، قبل ما الشمس تغيب.'),
-    B('yassin', 'خمسين ألف؟! إنت مأخدتش غير عشرة!'),
-    B('saber', 'الفايدة يا ابني. الفايدة بتاكل الأخضر واليابس. وعربية الكشري دي مليش غيرها.'),
-    B('yassin', 'متقلقش. هلاقي حل. بس الأول، فيه طلبات الكشري مستنية. هوصّلها وأجيب بقشيش.'),
-    B('saber', 'ربنا يحفظك. معاك تلات طلبات والزباين مبيستناش. اجري!', { cam: 'two' }),
+    B('saber', 'الحاج فتحي بعت رجالته. عايز الدين كله، خمسين ألف جنيه، قبل ما الشمس تغيب.'),
+    B('yassin', 'خمسين ألف؟! إنت مأخدتش غير عشرة! متقلقش يا عمّ صابر، هلاقي حل.'),
+    B('saber', 'معاك تلات طلبات والزباين مبيستناش. وصّلهم وارجع، وربنا يحفظك.', { cam: 'two' }),
   ] },
   B: { actors: [['yassin', 12.5, 32.5, 'zizo'], ['zizo', 15.2, 31.6, 'yassin']], beats: [
     B('zizo', 'ياسين! استنى! رجالة الحاج فتحي بتسأل عليك في الحارة كلها!', { cam: 'wide' }),
@@ -379,7 +375,7 @@ export class Story {
     const b = c.def.beats[c.i];
     if (!b) return this._endCut();
     if (b.enter) for (const [id, x, z, face] of b.enter) { const a = this._actor(id, x, z, face); a.mesh.visible = true; }
-    c.b = b; c.t = 0; c.dur = Math.max(2.3, 1.1 + b.text.length * 0.062);
+    c.b = b; c.t = 0; c.t0 = performance.now(); c.dur = Math.max(1.9, 1.0 + b.text.length * 0.055);
     c.ttsDone = true; c.tts = false;
     const sp = b.who === 'yassin' ? null : this.actors[b.who];
     const listener = b.to || (c.def.actors.find(x => x[0] === b.who) || [])[3];
@@ -406,8 +402,9 @@ export class Story {
   }
   _cineUpdate(dt) {
     const c = this.cine; if (!c || !c.b) return;
-    c.t += dt;
-    const ready = c.t >= c.dur && (c.ttsDone || c.t > c.dur * 2.6 + 4);
+    // wall-clock, not accumulated frame dt: on a slow phone the intro must not drag
+    c.t = (performance.now() - (c.t0 || 0)) / 1000;
+    const ready = c.t >= c.dur && (c.ttsDone || c.t > c.dur * 1.5 + 2.5);
     if (ready) { c.autoWait = (c.autoWait || 0) + dt; if (c.autoWait > 0.35) { c.autoWait = 0; this.nextBeat(); } } else c.autoWait = 0;
   }
   _shot(b, f) {

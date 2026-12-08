@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
-import { CFG, blockCoord } from './config.js';
+import { CFG, blockCoord, STALL } from './config.js';
 
 // metres covered by one texture tile: 3 bays wide x 3 floors tall
 const BAY = 6, FLOOR = 3.5, TW = BAY * 3, TH = FLOOR * 3, GF = 4.2;
@@ -187,7 +187,7 @@ export function buildDistrict(scene, colliders, seed = 7) {
     const g = new THREE.PlaneGeometry(CFG.block - 1, CFG.block - 1); g.rotateX(-Math.PI / 2); g.translate(cx, 0.37, cz); grassG.push(g);
     const p1 = plainBox(3, 0.04, CFG.block - 1, cx, 0.38, cz), p2 = plainBox(CFG.block - 1, 0.04, 3, cx, 0.38, cz); pathG.push(p1, p2);
     const n = 9 + Math.floor(rng() * 5);
-    for (let i = 0; i < n; i++) { const x = cx + (rng() - 0.5) * 36, zz = cz + (rng() - 0.5) * 36; if (Math.abs(x - cx) < 6 && Math.abs(zz - cz) < 6) continue; if (Math.abs(x - cx) < 2.4 || Math.abs(zz - cz) < 2.4) continue; tree(x, zz, rng() < 0.4); }
+    for (let i = 0; i < n; i++) { const x = cx + (rng() - 0.5) * 36, zz = cz + (rng() - 0.5) * 36; if (Math.abs(x - cx) < 6 && Math.abs(zz - cz) < 6) continue; if (Math.abs(x - cx) < 2.4 || Math.abs(zz - cz) < 2.4) continue; if (Math.hypot(x - STALL.x, zz - STALL.z) < 9) continue; tree(x, zz, rng() < 0.4); }
     for (const [dx, dz, r] of [[4, 6, 0], [-4, -6, Math.PI], [6, -4, Math.PI / 2], [-6, 4, -Math.PI / 2]]) bench(cx + dx * 1.4, cz + dz * 1.4, r);
     if (fountain) {
       stoneG.push(cyl(4.4, 4.6, 0.9, cx, 0.35, cz, 20)); waterG.push(cyl(4.0, 4.0, 0.12, cx, 1.2, cz, 20));
