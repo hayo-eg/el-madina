@@ -240,21 +240,21 @@ parked = parked.filter(c => {
 const GAR = { x: roadCoord(3) + 5.4, z: player.z + 3 - 24 };
 {
   const pad = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 9), new THREE.MeshLambertMaterial({ color: '#1b2c44' }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.03; pad.add(floor);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.5, 9.2), new THREE.MeshLambertMaterial({ color: '#2a2f3a' }));
+  floor.position.y = 0.25; pad.add(floor);
   const stripeM = new THREE.MeshBasicMaterial({ color: '#ffd166' });
-  for (let i = -2; i <= 2; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 8.2), stripeM); st.rotation.x = -Math.PI / 2; st.position.set(i * 1.35, 0.045, 0); pad.add(st); }
+  for (let i = -2; i <= 2; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 8.2), stripeM); st.rotation.x = -Math.PI / 2; st.position.set(i * 1.35, 0.52, 0); pad.add(st); }
   const postM = new THREE.MeshLambertMaterial({ color: '#2b4a6f' });
   for (const [bx, bz] of [[-3.2, -4.2], [3.2, -4.2], [-3.2, 4.2], [3.2, 4.2]]) {
     const bo = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.85, 8), stripeM);
-    bo.position.set(bx, 0.45, bz); pad.add(bo);
+    bo.position.set(bx, 0.95, bz); pad.add(bo);
   }
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.16), postM);
-  post.position.set(-3.2, 1.15, -4.2); pad.add(post);
+  post.position.set(-3.2, 1.65, -4.2); pad.add(post);
   const panel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.1), new THREE.MeshBasicMaterial({ color: '#e8f1ff' }));
-  panel.position.set(-3.2, 2.35, -4.2); pad.add(panel);
+  panel.position.set(-3.2, 2.85, -4.2); pad.add(panel);
   const panel2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.1), new THREE.MeshBasicMaterial({ color: '#2b4a6f' }));
-  panel2.position.set(-3.2, 2.35, -4.28); pad.add(panel2);
+  panel2.position.set(-3.2, 2.85, -4.28); pad.add(panel2);
   pad.position.set(GAR.x, 0, GAR.z);
   scene.add(pad);
 }
