@@ -12,6 +12,8 @@ function farPoint(from, min) { let p, g = 0; do { p = randPoint(); } while (Math
 export const JOB_DEFS = [
   { id: 'cargo', title: 'توصيل شحنة سرية', desc: 'استلم الصندوق وسلّمه قبل ما الوقت يخلص. البوليس ممكن يشوفك.', reward: 700 },
   { id: 'steal', title: 'سرقة عربية مطلوبة', desc: 'اسرق العربية الحمرا الفخمة وودّيها للجراج. بوليس هيطاردك.', reward: 1000 },
+  { id: 'race', title: 'سباق الشوارع', desc: '٥ نقط في المدينة. ابدأ من العلامة ووصل كل نقطة قبل الوقت يخلص. خلص بسرعة وخد زيادة.', reward: 1500 },
+  { id: 'heist', title: 'سرقة البنك', desc: 'روح للبنك، افتح الخزنة، واهرب من البوليس. أخطر مهمة وأكبر مكافأة.', reward: 2500 },
 ];
 
 export class Jobs {
@@ -44,6 +46,16 @@ export class Jobs {
       a.car = this.ctx.spawnCar(p.x, p.z, '#d11f3c', 'sports');
       a.garage = farPoint(p, 150);
       this._mk(p, '#ff2b55'); this.hud.mission('اركب العربية الحمرا الفخمة', def.title);
+    } else if (id === 'race') {
+      const cps = []; let p = farPoint(P, 80);
+      for (let i = 0; i < 5; i++) { cps.push(p); p = farPoint(p, 120); }
+      a.cps = cps; a.cp = 0; a.stage = 0; a.max = 1; a.timer = 0;
+      this._mk(cps[0], '#38bdf8');
+      this.hud.mission('روح لنقطة البداية، السباق بالعربيات', def.title);
+    } else if (id === 'heist') {
+      a.bank = farPoint(P, 60); a.stage = 0; a.max = 1; a.timer = 0; a.hold = 0;
+      this._mk(a.bank, '#f59e0b');
+      this.hud.mission('روح للبنك واقف على العلامة', def.title);
     }
     this.ctx.banner('مهمة: ' + def.title, '#ffd166', 2200);
     return true;
@@ -59,11 +71,11 @@ export class Jobs {
   }
 
   complete() {
-    const a = this.active, d = a.def;
+    const a = this.active, d = a.def, bonus = a.bonus || 0, pay = d.reward + bonus;
     this.done[d.id] = (this.done[d.id] || 0) + 1;
     this.marker.visible = false; this.hud.timer(null);
-    this.ctx.addCash(d.reward);
-    this.ctx.banner('نجحت! +' + d.reward + ' ج', '#7ee787', 2600);
+    this.ctx.addCash(pay);
+    this.ctx.banner('نجحت! +' + pay + ' ج', '#7ee787', 2600);
     this.active = null; this.ctx.audio.success(); this.ctx.restore(); this.ctx.save();
   }
 
@@ -95,6 +107,47 @@ export class Jobs {
         const c = this.ctx.getCar();
         if (!c || c.mesh !== a.car.mesh) { this.hud.mission('ارجع للعربية المسروقة!', ''); }
         else if (d < 5) this.complete();
+      }
+    } else if (a.id === 'race') {
+      const inCar = !!this.ctx.getCar();
+      if (a.cp === 0) {
+        if (!inCar) this.hud.mission('اركب عربية الأول، السباق بالعربيات', a.def.title);
+        else if (d < 6.5) {
+          let tot = 0;
+          for (let i = 1; i < a.cps.length; i++) tot += Math.hypot(a.cps[i].x - a.cps[i - 1].x, a.cps[i].z - a.cps[i - 1].z);
+          a.cp = 1; a.max = a.timer = tot / 13 + 45;
+          this._mk(a.cps[1], '#38bdf8');
+          this.hud.mission('نقطة ١ من ' + (a.cps.length - 1), a.def.title);
+          this.ctx.audio.pickup();
+        }
+      } else if (d < 6.5) {
+        if (a.cp >= a.cps.length - 1) {
+          a.bonus = Math.round(Math.max(0, a.timer)) * 10;
+          this.complete(); return;
+        }
+        a.cp++;
+        this._mk(a.cps[a.cp], '#38bdf8');
+        this.hud.mission('نقطة ' + a.cp + ' من ' + (a.cps.length - 1), a.def.title);
+        this.ctx.audio.pickup();
+      }
+    } else if (a.id === 'heist') {
+      if (a.stage === 0 && d < 5.5) {
+        a.stage = 1; a.hold = 0;
+        this.hud.mission('افتح الخزنة... استنى!', a.def.title);
+        this.ctx.banner('البوليس جاي!', '#ff6b6b', 1800);
+        this.ctx.wantStars(3);
+      } else if (a.stage === 1) {
+        a.hold += dt;
+        this.hud.timer(Math.max(0, 1 - a.hold / 7));
+        this.hud.mission('افتح الخزنة... ' + Math.max(0, Math.ceil(7 - a.hold)) + ' ثانية', a.def.title);
+        if (a.hold >= 7) {
+          a.stage = 2; this.hud.timer(null);
+          this.marker.visible = false;
+          this.hud.mission('اهرب من البوليس!', 'الفلوس معاك');
+          this.ctx.audio.pickup();
+        }
+      } else if (a.stage === 2) {
+        if (this.ctx.stars() === 0) this.complete();
       }
     }
   }

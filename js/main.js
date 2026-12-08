@@ -274,6 +274,7 @@ const jobs = new Jobs(scene, hud, {
   restore() { missions._banner(); missions.marker.visible = true; },
   save: saveGame,
   getCar() { return car; },
+  stars() { return stars; },
   spawnCar(x, z, color, type) { const mesh = makeCar(color, type); mesh.position.set(x, 0, z); scene.add(mesh); const o = { mesh, x, z, heading: 0, speed: 0, parked: true, job: true }; parked.push(o); return o; },
 });
 saveJobsRef = jobs;
